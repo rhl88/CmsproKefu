@@ -1,0 +1,370 @@
+{
+    "id": "cmspro.kefu",
+    "name": "在线客服",
+    "description": "面向网站访客的在线客服系统：免登录访客挂件与独立聊天页、SSE 实时推送（本地服务拓展 kefusignal，支持轮询降级）、AI 知识库机器人兜底、客服工作台、坐席与快捷回复管理、会话记录与统计。",
+    "version": "1.0.0",
+    "author": "CmsPro",
+    "author_url": "https://www.cmspro.cn",
+    "icon": "fa fa-headphones",
+    "type": "tool",
+    "require": {
+        "php": ">=8.3",
+        "cmspro": ">=5.0.0"
+    },
+    "dependencies": {
+        "app_ids": [],
+        "optional_app_ids": [
+            "cmspro.localservice",
+            "cmspro.knowledge",
+            "cmspro.aibase",
+            "cmspro.sensitivewords"
+        ],
+        "versions": []
+    },
+    "providers": [
+        "ServiceProvider"
+    ],
+    "hooks": "Hooks",
+    "install": "Install",
+    "menus": [
+        {
+            "title": "在线客服",
+            "icon": "fa fa-headphones",
+            "code": "admin_cmspro_kefu",
+            "order": 130,
+            "children": [
+                {
+                    "title": "客服工作台",
+                    "icon": "fa fa-comments",
+                    "path": "/admin/cmspro/kefu/workbench",
+                    "code": "admin_cmspro_kefu_workbench",
+                    "order": 1
+                },
+                {
+                    "title": "会话记录",
+                    "icon": "fa fa-list-alt",
+                    "path": "/admin/cmspro/kefu/conversations",
+                    "code": "admin_cmspro_kefu_conversations",
+                    "order": 2
+                },
+                {
+                    "title": "客服坐席",
+                    "icon": "fa fa-user-circle-o",
+                    "path": "/admin/cmspro/kefu/agents",
+                    "code": "admin_cmspro_kefu_agents",
+                    "order": 3
+                },
+                {
+                    "title": "快捷回复",
+                    "icon": "fa fa-reply-all",
+                    "path": "/admin/cmspro/kefu/quick-replies",
+                    "code": "admin_cmspro_kefu_quick_replies",
+                    "order": 4
+                },
+                {
+                    "title": "数据统计",
+                    "icon": "fa fa-bar-chart",
+                    "path": "/admin/cmspro/kefu/stats",
+                    "code": "admin_cmspro_kefu_stats",
+                    "order": 5
+                },
+                {
+                    "title": "应用设置",
+                    "icon": "fa fa-cog",
+                    "path": "/admin/cmspro/kefu/settings",
+                    "code": "admin_cmspro_kefu_settings",
+                    "order": 6
+                },
+                {
+                    "title": "实时服务",
+                    "icon": "fa fa-bolt",
+                    "path": "/admin/cmspro/kefu/realtime",
+                    "code": "admin_cmspro_kefu_realtime",
+                    "order": 7
+                }
+            ]
+        }
+    ],
+    "home_routes": {
+        "/kefu": "在线客服聊天页"
+    },
+    "config_groups": [
+        {
+            "name": "basic",
+            "title": "客服基础设置",
+            "items": [
+                {
+                    "name": "enabled",
+                    "title": "启用客服",
+                    "type": "switch",
+                    "value": "1",
+                    "tips": "总开关；关闭后前台挂件与访客接口全部停用，后台工作台仍可查看历史会话"
+                },
+                {
+                    "name": "site_title",
+                    "title": "客服名称",
+                    "type": "text",
+                    "value": "在线客服",
+                    "tips": "显示在访客挂件与聊天页顶部的客服名称，建议 2-10 个字"
+                },
+                {
+                    "name": "welcome_message",
+                    "title": "欢迎语",
+                    "type": "textarea",
+                    "value": "您好，欢迎咨询，请问有什么可以帮您？",
+                    "tips": "访客打开聊天窗口时自动展示的第一条客服消息"
+                },
+                {
+                    "name": "work_hours_enabled",
+                    "title": "工作时间",
+                    "type": "switch",
+                    "value": "0",
+                    "tips": "开启后仅在下方时间段内提供人工与机器人服务，其余时间显示离线提示语"
+                },
+                {
+                    "name": "work_hours_start",
+                    "title": "开始时间",
+                    "type": "text",
+                    "value": "09:00",
+                    "tips": "每日开始接待时间，24 小时制 HH:MM 格式，如 09:00"
+                },
+                {
+                    "name": "work_hours_end",
+                    "title": "结束时间",
+                    "type": "text",
+                    "value": "18:00",
+                    "tips": "每日结束接待时间，24 小时制 HH:MM 格式，如 18:00；结束时间小于开始时间时按跨天处理"
+                },
+                {
+                    "name": "offline_message",
+                    "title": "离线提示语",
+                    "type": "textarea",
+                    "value": "当前为非工作时间，您可以留言，我们会尽快回复。",
+                    "tips": "非工作时间或有客服离线时访客看到的提示文案"
+                },
+                {
+                    "name": "history_limit",
+                    "title": "历史消息",
+                    "type": "number",
+                    "value": "30",
+                    "tips": "访客打开会话时加载的历史消息条数，建议 20-100"
+                },
+                {
+                    "name": "poll_interval",
+                    "title": "轮询间隔",
+                    "type": "number",
+                    "value": "8",
+                    "tips": "SSE 实时推送不可用时的轮询降级间隔，建议 5-15 秒，越小越实时、服务器压力越大"
+                }
+            ]
+        },
+        {
+            "name": "widget",
+            "title": "悬浮挂件设置",
+            "items": [
+                {
+                    "name": "widget_enabled",
+                    "title": "悬浮挂件",
+                    "type": "switch",
+                    "value": "1",
+                    "tips": "开启后在前台聊天页加载挂件脚本时于页面角落显示客服悬浮按钮"
+                },
+                {
+                    "name": "widget_position",
+                    "title": "挂件位置",
+                    "type": "select",
+                    "value": "right_bottom",
+                    "options": [
+                        {
+                            "label": "右下角",
+                            "value": "right_bottom"
+                        },
+                        {
+                            "label": "左下角",
+                            "value": "left_bottom"
+                        },
+                        {
+                            "label": "右侧居中",
+                            "value": "right_center"
+                        }
+                    ],
+                    "tips": "悬浮客服按钮在页面中的固定位置"
+                },
+                {
+                    "name": "widget_color",
+                    "title": "主题色",
+                    "type": "text",
+                    "value": "#2563eb",
+                    "tips": "挂件按钮与聊天页主色调，十六进制颜色值，如 #2563eb"
+                },
+                {
+                    "name": "widget_avatar",
+                    "title": "客服头像",
+                    "type": "text",
+                    "value": "",
+                    "tips": "挂件按钮与聊天页中使用的客服头像图片地址，留空显示默认耳机图标"
+                }
+            ]
+        },
+        {
+            "name": "assignment",
+            "title": "会话分配设置",
+            "items": [
+                {
+                    "name": "strategy",
+                    "title": "分配策略",
+                    "type": "select",
+                    "value": "least_busy",
+                    "options": [
+                        {
+                            "label": "最少会话优先",
+                            "value": "least_busy"
+                        },
+                        {
+                            "label": "轮询分配",
+                            "value": "round_robin"
+                        }
+                    ],
+                    "tips": "新会话进入排队时自动分配给在线坐席的方式：最少会话优先或按顺序轮询"
+                },
+                {
+                    "name": "max_sessions_default",
+                    "title": "接待上限",
+                    "type": "number",
+                    "value": "5",
+                    "tips": "新建坐席时默认的最大同时接待会话数；坐席可单独设置自己的上限"
+                },
+                {
+                    "name": "queue_tip",
+                    "title": "排队提示语",
+                    "type": "textarea",
+                    "value": "当前咨询人数较多，正在为您排队，请稍候…",
+                    "tips": "无空闲坐席、会话进入等待队列时展示给访客的提示"
+                }
+            ]
+        },
+        {
+            "name": "robot",
+            "title": "AI 机器人设置",
+            "items": [
+                {
+                    "name": "robot_enabled",
+                    "title": "启用机器人",
+                    "type": "switch",
+                    "value": "0",
+                    "tips": "开启后访客消息先由 AI 知识库机器人回答，未命中或访客要求转人工时进入人工排队"
+                },
+                {
+                    "name": "kb_ids",
+                    "title": "知识库 ID",
+                    "type": "text",
+                    "value": "",
+                    "tips": "参与检索的知识库 ID，多个用英文逗号分隔；留空表示使用全部启用知识库。需 AI 知识库应用已安装启用"
+                },
+                {
+                    "name": "search_limit",
+                    "title": "检索条数",
+                    "type": "number",
+                    "value": "3",
+                    "tips": "每次向知识库检索的片段数量，建议 1-10，越大上下文越丰富"
+                },
+                {
+                    "name": "min_score",
+                    "title": "命中阈值",
+                    "type": "number",
+                    "value": "0.35",
+                    "tips": "检索结果最高分低于该阈值时判定为未命中并直接转人工，取值 0-1"
+                },
+                {
+                    "name": "model",
+                    "title": "语言模型",
+                    "type": "text",
+                    "value": "",
+                    "tips": "用于生成回答的 AI 基座语言模型名称或标识，留空使用 AI 基座默认语言模型"
+                },
+                {
+                    "name": "system_prompt",
+                    "title": "提示词",
+                    "type": "textarea",
+                    "value": "你是在线客服助手，请依据给出的知识库资料简洁准确地回答访客问题；资料不足时如实说明无法回答，并引导访客转接人工客服。",
+                    "tips": "发送给语言模型的系统提示词，用于约束回答口吻与范围"
+                },
+                {
+                    "name": "handoff_tip",
+                    "title": "转人工提示",
+                    "type": "text",
+                    "value": "已为您转接人工客服，请稍候…",
+                    "tips": "机器人无法回答或访客点击转人工时展示的提示文案"
+                }
+            ]
+        },
+        {
+            "name": "security",
+            "title": "安全设置",
+            "items": [
+                {
+                    "name": "rate_limit",
+                    "title": "发送频率",
+                    "type": "number",
+                    "value": "20",
+                    "tips": "单个访客每分钟最多可发送的消息条数，0 表示不限制"
+                },
+                {
+                    "name": "max_content_length",
+                    "title": "消息长度",
+                    "type": "number",
+                    "value": "1000",
+                    "tips": "单条文本消息的最大字符数，超出将被拦截"
+                },
+                {
+                    "name": "sensitive_source",
+                    "title": "敏感词过滤",
+                    "type": "select",
+                    "value": "off",
+                    "options": [
+                        {
+                            "label": "关闭",
+                            "value": "off"
+                        },
+                        {
+                            "label": "敏感词过滤应用",
+                            "value": "app"
+                        }
+                    ],
+                    "tips": "选择「敏感词过滤应用」后访客消息经该应用检测并拦截命中内容，需应用已安装启用"
+                }
+            ]
+        }
+    ],
+    "permissions": [
+        {
+            "code": "cmspro.kefu.workbench",
+            "name": "在线客服-客服工作台"
+        },
+        {
+            "code": "cmspro.kefu.session",
+            "name": "在线客服-会话记录"
+        },
+        {
+            "code": "cmspro.kefu.agent",
+            "name": "在线客服-客服坐席"
+        },
+        {
+            "code": "cmspro.kefu.quickreply",
+            "name": "在线客服-快捷回复"
+        },
+        {
+            "code": "cmspro.kefu.stats",
+            "name": "在线客服-数据统计"
+        },
+        {
+            "code": "cmspro.kefu.setting",
+            "name": "在线客服-设置管理"
+        },
+        {
+            "code": "cmspro.kefu.realtime",
+            "name": "在线客服-实时服务"
+        }
+    ],
+    "runtime_files": []
+}

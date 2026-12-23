@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Apps\CmsproKefu\Controllers\Home;
+
+use App\Apps\CmsproKefu\Services\ConfigService;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+/**
+ * 在线客服 · 前台聊天页与挂件脚本
+ */
+class ChatPageController extends Controller
+{
+    public function __construct(private readonly ConfigService $config)
+    {
+    }
+
+    /**
+     * 独立聊天页 /kefu
+     *
+     * 支持 embed=1 时以嵌入模式展示（供悬浮挂件 iframe 使用，隐藏页面外框）。
+     */
+    public function index(Request $request)
+    {
+        $enabled = $this->config->isEnabled();
+
+        return view('cmspro.kefu::Home.chat', [
+            'enabled' => $enabled,
+            'embed' => $request->boolean('embed'),
+            'channel' => $request->input('channel') === 'widget' ? 'widget' : 'web',
+            'title' => (string) $this->config->get('site_title', '在线客服'),
+            'color' => $this->safeColor((string) $this->config->get('widget_color', '#2563eb')),
+            'avatar' => (string) $this->config->get('widget_avatar', ''),
+            'welcome' => (string) $this->config->get('welcome_message', ''),
+            'offlineMessage' => (string) $this->config->get('offline_message', ''),
+            'workHoursEnabled' => $this->config->bool('work_hours_enabled', false),
+            'inWorkTime' => $this->config->isWorkTime(),
+        ]);
+    }
+
+    /**
+     * 悬浮挂件脚本 /kefu/widget.js
+     *
+     * 任意页面引入一行 <script src="站点/kefu/widget.js" defer></script> 即可显示客服悬浮按钮。
+     * 脚本按 /api/home/kefu/config 的配置决定是否显示、位置、主题色、头像。
+     */
+    public function widgetScript(Request $request)
+    {
+        $baseUrl = $request->getSchemeAndHttpHost();
+
+        $js = <<<JS
+(function () {
+  'use strict';
+  if (window.__cmsproKefuLoaded) { return; }
+  window.__cmsproKefuLoaded = true;
+
+  var BASE = __BASE__;
+  var cfgUrl = BASE + '/api/home/kefu/config';
+
+  function ready(fn) {
+    if (document.readyState !== 'loading') { fn(); } else { document.addEventListener('DOMContentLoaded', fn); }
+  }
+
+  fetch(cfgUrl, { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var cfg = res && res.data ? res.data : null;
+      if (!cfg || !cfg.enabled || !cfg.widget || !cfg.widget.enabled) { return; }
+      ready(function () { mount(cfg); });
+    })
+    .catch(function () {});
+
+  function mount(cfg) {
+    var w = cfg.widget;
+    var z = 2147483000;
+
+    var box = document.createElement('div');
+    box.id = 'cmspro-kefu-widget';
+    box.style.cssText = 'position:fixed;z-index:' + z + ';';
+
+    if (w.position === 'left_bottom') { box.style.left = '20px'; box.style.bottom = '24px'; }
+    else if (w.position === 'right_center') { box.style.right = '16px'; box.style.top = '50%'; box.style.transform = 'translateY(-50%)'; }
+    else { box.style.right = '20px'; box.style.bottom = '24px'; }
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', (cfg.site_title || '在线客服'));
+    btn.style.cssText = 'width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;padding:0;'
+      + 'background:' + w.color + ';color:#fff;font-size:22px;box-shadow:0 6px 20px rgba(0,0,0,.18);'
+      + 'display:flex;align-items:center;justify-content:center;transition:transform .15s ease;overflow:hidden;';
+    btn.onmouseenter = function () { btn.style.transform = 'scale(1.06)'; };
+    btn.onmouseleave = function () { btn.style.transform = 'scale(1)'; };
+
+    if (w.avatar) {
+      btn.innerHTML = '<img src="' + w.avatar.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt="">';
+    } else {
+      btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="12" width="5" height="8" rx="2" fill="currentColor"/><rect x="17" y="12" width="5" height="8" rx="2" fill="currentColor"/></svg>';
+    }
+
+    var panel = document.createElement('div');
+    panel.style.cssText = 'position:absolute;bottom:70px;right:0;width:380px;height:600px;max-width:calc(100vw - 24px);max-height:calc(100vh - 100px);'
+      + 'background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden;display:none;';
+    if (w.position === 'left_bottom') { panel.style.left = '0'; panel.style.right = 'auto'; }
+    if (w.position === 'right_center') { panel.style.bottom = 'auto'; panel.style.top = '70px'; }
+
+    var iframe = document.createElement('iframe');
+    iframe.src = BASE + '/kefu?embed=1&channel=widget';
+    iframe.style.cssText = 'width:100%;height:100%;border:none;';
+    iframe.allow = 'clipboard-write';
+    panel.appendChild(iframe);
+
+    var opened = false;
+    btn.addEventListener('click', function () {
+      opened = !opened;
+      panel.style.display = opened ? 'block' : 'none';
+      if (opened) { iframe.contentWindow.postMessage({ type: 'kefu-open' }, '*'); }
+    });
+
+    window.addEventListener('message', function (e) {
+      if (e && e.data && e.data.type === 'kefu-close') {
+        opened = false;
+        panel.style.display = 'none';
+      }
+    });
+
+    box.appendChild(panel);
+    box.appendChild(btn);
+    document.body.appendChild(box);
+  }
+})();
+JS;
+
+        $js = str_replace('__BASE__', json_encode(rtrim($baseUrl, '/')), $js);
+
+        return response($js, 200, [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
+    }
+
+    /**
+     * 主题色安全处理：非法值回退默认蓝
+     */
+    protected function safeColor(string $color): string
+    {
+        return preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) ? $color : '#2563eb';
+    }
+}
