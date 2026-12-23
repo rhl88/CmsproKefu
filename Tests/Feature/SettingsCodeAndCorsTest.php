@@ -45,6 +45,35 @@ class SettingsCodeAndCorsTest extends KefuTestCase
     }
 
     /**
+     * 悬浮挂件设置：客服头像支持上传 / 从附件中选择，主题色支持点击选择颜色
+     */
+    public function test_settings_page_supports_avatar_upload_and_color_picker(): void
+    {
+        $this->actingAdminWithAllPermissions();
+
+        $res = $this->get('/admin/cmspro/kefu/settings');
+        $res->assertOk();
+        $html = (string) $res->getContent();
+
+        // 客服头像：单行文本 + 上传 / 从附件中选择 + 预览
+        $this->assertStringContainsString("it.name === 'widget_avatar'", $html);
+        $this->assertStringContainsString('data-image-upload', $html);
+        $this->assertStringContainsString('从附件中选择', $html);
+        $this->assertStringContainsString('data-image-pick', $html);
+        $this->assertStringContainsString('/api/admin/attachments/upload', $html);
+        $this->assertStringContainsString('/admin/attachment?picker=1', $html);
+        $this->assertStringContainsString('selectedAttachmentUrl', $html);
+        $this->assertStringContainsString('data-image-preview', $html);
+
+        // 主题色：点击颜色号/色块打开颜色选择器
+        $this->assertStringContainsString("it.name === 'widget_color'", $html);
+        $this->assertStringContainsString('setting-color-pick', $html);
+        $this->assertStringContainsString('data-color-for', $html);
+        $this->assertStringContainsString('data-color-text', $html);
+        $this->assertStringContainsString('type="color"', $html);
+    }
+
+    /**
      * 访客公开配置支持外部站点跨域读取（CORS），并处理 OPTIONS 预检
      */
     public function test_visitor_api_supports_cors_for_external_sites(): void

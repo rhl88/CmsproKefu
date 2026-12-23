@@ -30,6 +30,20 @@
         .set-avail { font-size: 12px; color: #5f5f5f; padding: 0 2px 6px; }
         .set-avail .on { color: #16b777; }
         .set-avail .off { color: #5f5f5f; }
+        /* 图片设置项（客服头像）：文本 + 上传 / 从附件中选择 + 预览 */
+        .setting-image-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+        .setting-image-row .layui-input { flex: 1; min-width: 0; }
+        .setting-image-row .layui-btn { flex-shrink: 0; }
+        .setting-image-preview { width: 38px; height: 38px; object-fit: cover; border-radius: 50%; flex-shrink: 0; border: 1px solid #e6e6e6; background: whitesmoke; }
+        /* 颜色设置项（主题色）：点击色块/颜色号选择颜色 */
+        .setting-color-row { display: inline-flex; align-items: center; gap: 8px; }
+        .setting-color-row .layui-input { width: 160px; cursor: pointer; }
+        .setting-color-pick {
+            width: 38px; height: 38px; padding: 2px; border: 1px solid #e6e6e6; border-radius: 4px;
+            background: #fff; cursor: pointer; flex: none;
+        }
+        .setting-color-pick::-webkit-color-swatch-wrapper { padding: 1px; }
+        .setting-color-pick::-webkit-color-swatch { border: 0; border-radius: 2px; }
         /* 客服代码生成 */
         .code-block { margin: 14px 0 20px; }
         .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -202,6 +216,104 @@ layui.use(['form', 'layer', 'jquery'], function () {
         refreshCodeBox();
     });
 
+    // ===== 图片类设置项（客服头像）：上传 / 从附件中选择 / 预览 =====
+    var IMAGE_UPLOAD_URL = '/api/admin/attachments/upload';
+    var IMAGE_PICKER_URL = '/admin/attachment?picker=1';
+
+    $(document).on('input', '[data-image-field] input[type="text"]', function () {
+        var $wrap = $(this).closest('[data-image-field]');
+        var url = $.trim($(this).val());
+        var $preview = $wrap.find('[data-image-preview]');
+        if (url) { $preview.attr('src', url).show(); } else { $preview.hide().attr('src', ''); }
+    });
+
+    $(document).on('click', '[data-image-upload]', function () {
+        $(this).closest('[data-image-field]').find('[data-image-file]').trigger('click');
+    });
+
+    $(document).on('change', '[data-image-file]', function () {
+        var input = this;
+        var $wrap = $(input).closest('[data-image-field]');
+        if (!input.files || !input.files[0]) { return; }
+
+        var fd = new FormData();
+        fd.append('files[]', input.files[0]);
+        fd.append('app_id', 'cmspro.kefu');
+
+        var loading = layer.load(2);
+        $.ajax({
+            url: IMAGE_UPLOAD_URL,
+            type: 'POST',
+            data: fd,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            success: function (res) {
+                layer.close(loading);
+                var list = (res && res.data && res.data.success) ? res.data.success : [];
+                if (res && Number(res.code) === 0 && list.length > 0) {
+                    var url = list[0].url || '';
+                    $wrap.find('input[type="text"]').val(url).trigger('input');
+                    $wrap.find('[data-image-preview]').attr('src', url).show();
+                    layer.msg('上传成功', { icon: 1, time: 1000 });
+                } else {
+                    var msg = (res && res.message) ? res.message : '上传失败';
+                    if (res && res.data && res.data.failed && res.data.failed.length) {
+                        msg = res.data.failed[0].message || msg;
+                    }
+                    layer.msg(msg, { icon: 2 });
+                }
+            },
+            error: function (xhr) {
+                layer.close(loading);
+                if (xhr.status === 401) { return; }
+                layer.msg(ajaxErrorText(xhr, '上传请求失败'), { icon: 2 });
+            }
+        });
+        input.value = '';
+    });
+
+    $(document).on('click', '[data-image-pick]', function () {
+        var $wrap = $(this).closest('[data-image-field]');
+        sessionStorage.removeItem('selectedAttachmentUrl');
+        var hostLayer = (window.parent && window.parent.layer) ? window.parent.layer : layer;
+        hostLayer.open({
+            type: 2,
+            title: '选择附件',
+            area: ['90%', '80%'],
+            maxmin: true,
+            shade: [0.5, '#000'],
+            shadeClose: false,
+            closeBtn: 1,
+            content: IMAGE_PICKER_URL,
+            success: function (layero, index) {
+                if (hostLayer.full) { hostLayer.full(index); }
+            },
+            end: function () {
+                var url = sessionStorage.getItem('selectedAttachmentUrl');
+                if (url) {
+                    $wrap.find('input[type="text"]').val(url).trigger('input');
+                    $wrap.find('[data-image-preview]').attr('src', url).show();
+                    sessionStorage.removeItem('selectedAttachmentUrl');
+                }
+            }
+        });
+    });
+
+    // ===== 颜色类设置项（主题色）：点击颜色号/色块选择颜色 =====
+    $(document).on('click', '[data-color-text]', function () {
+        var name = $(this).attr('data-color-text');
+        var picker = $('#setForm [data-color-for="' + name + '"]')[0];
+        if (picker) { picker.click(); }
+    });
+
+    $(document).on('input change', '#setForm [data-color-for]', function () {
+        var name = $(this).attr('data-color-for');
+        var val = String($(this).val() || '').toLowerCase();
+        var $text = $('#setForm [name="' + name + '"]');
+        if ($text.val() !== val) { $text.val(val).trigger('change'); }
+    });
+
     function renderSettings() {
         var $tabs = $('#setTabs'), $content = $('#setContent');
         $tabs.html('');
@@ -244,6 +356,21 @@ layui.use(['form', 'layer', 'jquery'], function () {
                     html += '<textarea name="' + esc(it.name) + '" class="layui-textarea" style="min-height:80px;">' + esc(it.value) + '</textarea>';
                 } else if (it.type === 'number') {
                     html += '<input type="number" step="any" name="' + esc(it.name) + '" value="' + esc(it.value) + '" class="layui-input" style="width:200px;">';
+                } else if (it.name === 'widget_color') {
+                    var colorVal = /^#[0-9a-fA-F]{6}$/.test(String(it.value || '')) ? String(it.value) : '#2563eb';
+                    html += '<div class="setting-color-row">'
+                        + '<input type="text" name="' + esc(it.name) + '" value="' + esc(it.value) + '" class="layui-input" readonly data-color-text="' + esc(it.name) + '" title="点击选择颜色" autocomplete="off">'
+                        + '<input type="color" class="setting-color-pick" value="' + esc(colorVal) + '" data-color-for="' + esc(it.name) + '" aria-label="选择主题色">'
+                        + '</div>';
+                } else if (it.name === 'widget_avatar') {
+                    var avatarVal = String(it.value || '');
+                    html += '<div class="setting-image-row" data-image-field="' + esc(it.name) + '">'
+                        + '<input type="text" name="' + esc(it.name) + '" value="' + esc(avatarVal) + '" class="layui-input" placeholder="请输入图片 URL，或上传 / 从附件中选择" autocomplete="off">'
+                        + '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" data-image-upload><i class="fa fa-upload" aria-hidden="true"></i> 上传</button>'
+                        + '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" data-image-pick><i class="fa fa-folder-open-o" aria-hidden="true"></i> 从附件中选择</button>'
+                        + '<img src="' + esc(avatarVal) + '" data-image-preview class="setting-image-preview" alt="客服头像预览"' + (avatarVal ? '' : ' style="display:none;"') + ' onerror="this.style.display=\'none\'">'
+                        + '<input type="file" data-image-file accept="image/*" style="display:none;">'
+                        + '</div>';
                 } else {
                     html += '<input type="text" name="' + esc(it.name) + '" value="' + esc(it.value) + '" class="layui-input" autocomplete="off">';
                 }
