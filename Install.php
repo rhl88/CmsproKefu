@@ -4,6 +4,7 @@ namespace App\Apps\CmsproKefu;
 
 use App\Models\AdminPermission;
 use App\Models\AdminRole;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -50,6 +51,7 @@ class Install
         $this->seedDefaultConfigs();
         $this->seedDefaultQuickReplies();
         $this->grantPermissionsToExistingRoles();
+        $this->clearPermissionCache();
     }
 
     /**
@@ -61,6 +63,7 @@ class Install
     {
         $this->rollbackMigrations();
         $this->removeConfigs();
+        $this->clearPermissionCache();
     }
 
     public function upgrade(string $fromVersion, string $toVersion): void
@@ -74,6 +77,25 @@ class Install
         }
 
         $this->grantPermissionsToExistingRoles();
+        $this->clearPermissionCache();
+    }
+
+    /**
+     * 清除权限注册状态缓存
+     *
+     * CheckKefuPermission 会把「权限码是否已注册」缓存 5 分钟，安装/升级/卸载后立即清理，
+     * 避免刚注册或刚移除权限的短时间内仍读到旧状态。
+     */
+    protected function clearPermissionCache(): void
+    {
+        $permissions = $this->readManifest()['permissions'] ?? [];
+
+        foreach ($permissions as $permission) {
+            $code = is_array($permission) ? ($permission['code'] ?? null) : $permission;
+            if ($code) {
+                Cache::forget(\App\Apps\CmsproKefu\Middleware\CheckKefuPermission::CACHE_KEY_PREFIX . $code);
+            }
+        }
     }
 
     /**

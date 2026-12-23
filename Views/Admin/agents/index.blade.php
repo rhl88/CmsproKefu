@@ -10,11 +10,15 @@
     <link rel="stylesheet" href="{{ asset('Admin/css/variables.css') }}">
     <link rel="stylesheet" href="{{ asset('Admin/css/reset.css') }}">
     <style>
-        .kefu-badge { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 4px; background: #eef0f4; color: #6b7280; }
-        .kefu-badge.s-online { background: #dcfce7; color: #15803d; }
-        .kefu-badge.s-busy { background: #fef3c7; color: #b45309; }
-        .kefu-badge.s-offline { background: #e5e7eb; color: #6b7280; }
+        .kefu-badge { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 4px; background: #e6e6e6; color: #5f5f5f; }
+        .kefu-badge.s-online { background: rgba(22, 183, 119, .12); color: #16b777; }
+        .kefu-badge.s-busy { background: rgba(255, 184, 0, .14); color: #ffb800; }
+        .kefu-badge.s-offline { background: #e6e6e6; color: #5f5f5f; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
@@ -45,8 +49,8 @@
 
 <script type="text/html" id="tableToolbar">
     <div class="layui-btn-container">
-        <button class="layui-btn layui-btn-normal layui-btn-sm" lay-event="add">
-            <i class="fa fa-plus"></i> 新增坐席
+        <button class="layui-btn layui-btn-normal layui-btn-sm" lay-event="add" data-permission="cmspro.kefu.agent">
+            <i class="fa fa-plus" aria-hidden="true"></i> 新增坐席
         </button>
     </div>
 </script>
@@ -60,7 +64,7 @@
 <script type="text/html" id="adminTpl">
 @verbatim
 <div>{{ d.admin_name || '-' }}</div>
-{{# if (d.admin_username) { }}<div style="font-size:11.5px;color:#9ca3af;">{{ d.admin_username }}</div>{{# } }}
+{{# if (d.admin_username) { }}<div style="font-size:11.5px;color:#5f5f5f;">{{ d.admin_username }}</div>{{# } }}
 @endverbatim
 </script>
 
@@ -103,14 +107,22 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
 
     var searchWhere = {};
 
+    function hidePermButtons() {
+        $('[data-permission]').each(function () {
+            if (!window.hasPermission($(this).attr('data-permission'))) { $(this).hide(); }
+        });
+    }
+
     table.render({
         elem: '#agentTable',
         url: API + '/agents',
         method: 'get',
         where: searchWhere,
+        skin: false,
         page: false,
         toolbar: '#tableToolbar',
         defaultToolbar: [],
+        done: function () { hidePermButtons(); },
         parseData: function (res) {
             if (res.code === 0 && res.data) {
                 ADMIN_OPTIONS = res.data.admins || [];
@@ -129,9 +141,9 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
             { field: 'status_label', title: '状态', width: 90, align: 'center', templet: '#statusTpl' },
             { field: 'serving_count', title: '接待中/上限', width: 120, align: 'center', templet: function (d) { return d.serving_count + ' / ' + d.max_sessions; } },
             { field: 'total_sessions', title: '累计接待', width: 100, align: 'center' },
-            { field: 'last_online_at', title: '最后活跃', width: 170, templet: function (d) { return d.last_online_at || '<span style="color:#c0c4cc;">-</span>'; } },
+            { field: 'last_online_at', title: '最后活跃', width: 170, templet: function (d) { return d.last_online_at || '<span style="color:#5f5f5f;">-</span>'; } },
             { field: 'sort', title: '排序', width: 70, align: 'center' },
-            { title: '操作', width: 130, align: 'center', fixed: 'right', templet: function () { return '<a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a><a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>'; } }
+            { title: '操作', width: 130, align: 'center', fixed: 'right', templet: function () { return '<a class="layui-btn layui-btn-xs" lay-event="edit" data-permission="cmspro.kefu.agent">编辑</a><a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del" data-permission="cmspro.kefu.agent">删除</a>'; } }
         ]]
     });
 
@@ -163,7 +175,7 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
                 opts += '<option value="' + a.id + '">' + esc(a.label) + '</option>';
             });
             adminField = '<div class="layui-form-item"><label class="layui-form-label">管理员</label>'
-                + '<div class="layui-input-block"><select name="admin_id" lay-verify="required">' + opts + '</select></div></div>';
+                + '<div class="layui-input-block"><select name="admin_id" lay-verify="required" lay-ignore>' + opts + '</select></div></div>';
         }
 
         var statusOpts = '';
@@ -179,7 +191,7 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
             + '<div class="layui-form-item"><label class="layui-form-label">接待上限</label>'
             + '<div class="layui-input-block"><input type="number" name="max_sessions" min="1" max="50" class="layui-input" style="width:160px;" value="' + (isEdit ? row.max_sessions : 5) + '"></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">初始状态</label>'
-            + '<div class="layui-input-block"><select name="status">' + statusOpts + '</select></div></div>'
+            + '<div class="layui-input-block"><select name="status" lay-ignore>' + statusOpts + '</select></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">排序</label>'
             + '<div class="layui-input-block"><input type="number" name="sort" min="0" max="9999" class="layui-input" style="width:160px;" value="' + (isEdit ? row.sort : 0) + '"></div></div>'
             + '</form></div>';

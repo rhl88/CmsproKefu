@@ -80,8 +80,9 @@
 
 ### 4.3 会话记录与统计
 
-- 会话记录：`/admin/cmspro/kefu/conversations`，按状态、坐席、是否评价、渠道、关键词、日期范围筛选；点击查看完整对话与评价。
-- 数据统计：`/admin/cmspro/kefu/stats`，展示汇总指标（待接入、接待中、今日总量/结束量、区间总量/结束量、评分均值与评价率）、1~5 星评分分布、每日趋势（最多 92 天）、按坐席统计。
+- 会话记录：`/admin/cmspro/kefu/conversations`，按状态、坐席、是否评价、渠道、关键词、创建日期范围筛选（日期为 laydate 单框区间选择器，提交参数 `date_range=开始 ~ 结束`）；点击查看完整对话与评价。
+- 数据统计：`/admin/cmspro/kefu/stats`，同样以 laydate 单框区间选择器选择统计范围（默认近 7 天，快捷按钮近 7 天 / 近 30 天），展示汇总指标（待接入、接待中、今日总量/结束量、区间总量/结束量、评分均值与评价率）、1~5 星评分分布、每日趋势（最多 92 天）、按坐席统计。
+- 后台 7 个页面均已接入按钮级权限：无对应 `cmspro.kefu.*` 权限的按钮会自动隐藏；页面路由仍由后端权限中间件兜底拦截。
 
 ### 4.4 访客接入：挂件或独立聊天页
 
@@ -170,10 +171,10 @@ location ^~ /kefu-sse/ {
 | 模块 | 接口 |
 |------|------|
 | 工作台 | `GET /workbench/overview`；`GET /workbench/conversations?scope=&keyword=`；`GET /workbench/conversations/{id}/messages?after_id=`；`POST /workbench/conversations/{id}/claim|send|read|transfer|close`；`GET /workbench/agents`、`/workbench/quick-replies`、`/workbench/sse-ticket`；`POST /workbench/heartbeat`、`/workbench/status` |
-| 会话记录 | `GET /conversations?status&rated&channel&start_date&end_date&keyword&agent_admin_id&page&per_page`；`GET /conversations/{id}`；`GET /conversations/{id}/messages` |
+| 会话记录 | `GET /conversations?status&rated&channel&date_range&keyword&agent_admin_id&page&per_page`（`date_range=2026-12-20 ~ 2026-12-23`，兼容旧参数 `start_date`/`end_date`）；`GET /conversations/{id}`；`GET /conversations/{id}/messages` |
 | 客服坐席 | `GET /agents`（含 `admins` 下拉）；`POST /agents`；`PUT /agents/{id}`；`DELETE /agents/{id}` |
 | 快捷回复 | `GET /quick-replies?keyword&status&page&per_page`；`POST /quick-replies`；`PUT /quick-replies/{id}`；`DELETE /quick-replies/{id}` |
-| 数据统计 | `GET /stats?start_date&end_date` |
+| 数据统计 | `GET /stats?date_range=开始 ~ 结束`（兼容旧参数 `start_date`/`end_date`） |
 | 应用设置 | `GET /settings`；`PUT /settings`（`{items:{短名:值}}`） |
 | 实时服务 | `GET /realtime/overview`；`POST /realtime/install|start|stop|restart`；`GET /realtime/logs?tail=` |
 
@@ -245,4 +246,4 @@ app/Apps/CmsproKefu/
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
-| 1.0.0 | 2026-12-23 | 初始版本 |
+| 1.0.0 | 2026-12-23 | 初始版本；同日完成验收整改（按钮级权限、语义色板与主色变量、laydate 日期区间筛选、弹层/表格规范、多表写事务、消息表 `status`/`update_time` 基础字段、README、权限缓存失效） |

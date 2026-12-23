@@ -164,6 +164,9 @@ class QuickReplyController extends Controller
      */
     protected function payload(QuickReply $q): array
     {
+        // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+        $serialized = $q->toArray();
+
         return [
             'id' => (int) $q->id,
             'group_name' => (string) $q->group_name,
@@ -172,8 +175,8 @@ class QuickReplyController extends Controller
             'sort' => (int) $q->sort,
             'hits' => (int) $q->hits,
             'status' => (int) $q->status,
-            'create_time' => $q->create_time?->format('Y-m-d H:i:s'),
-            'update_time' => $q->update_time?->format('Y-m-d H:i:s'),
+            'create_time' => $serialized['create_time'] ?? null,
+            'update_time' => $serialized['update_time'] ?? null,
         ];
     }
 }

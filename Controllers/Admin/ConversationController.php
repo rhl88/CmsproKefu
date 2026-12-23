@@ -71,11 +71,10 @@ class ConversationController extends Controller
             });
         }
 
-        $startDate = trim((string) $request->input('start_date', ''));
+        [$startDate, $endDate] = self::parseDateRange($request);
         if ($startDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
             $query->where('create_time', '>=', $startDate . ' 00:00:00');
         }
-        $endDate = trim((string) $request->input('end_date', ''));
         if ($endDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
             $query->where('create_time', '<=', $endDate . ' 23:59:59');
         }
@@ -137,6 +136,29 @@ class ConversationController extends Controller
     // ══ 内部辅助 ═══════════════════════════════════════════════
 
     /**
+     * 解析日期区间参数
+     *
+     * 新口径：laydate 区间选择器提交单个 date_range（如「2026-12-20 ~ 2026-12-23」）；
+     * 旧口径 start_date / end_date 继续兼容，保证历史调用与既有测试不受影响。
+     *
+     * @return array{0: string, 1: string} [开始日期, 结束日期]
+     */
+    public static function parseDateRange(Request $request): array
+    {
+        $range = trim((string) $request->input('date_range', ''));
+        if ($range !== '') {
+            $parts = array_map('trim', preg_split('/\s*~\s*/', $range) ?: []);
+
+            return [$parts[0] ?? '', $parts[1] ?? ($parts[0] ?? '')];
+        }
+
+        return [
+            trim((string) $request->input('start_date', '')),
+            trim((string) $request->input('end_date', '')),
+        ];
+    }
+
+    /**
      * @param array<int, string> $names
      * @param array<int, mixed>  $messageCounts
      * @return array<string, mixed>
@@ -144,6 +166,8 @@ class ConversationController extends Controller
     protected function rowPayload(Conversation $c, array $names = [], array $messageCounts = []): array
     {
         $agentId = (int) $c->agent_admin_id;
+        // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+        $serialized = $c->toArray();
 
         return [
             'id' => (int) $c->id,
@@ -158,10 +182,10 @@ class ConversationController extends Controller
             'agent_name' => $agentId && isset($names[$agentId]) ? $names[$agentId] : '',
             'message_count' => (int) ($messageCounts[$c->id] ?? 0),
             'last_message_preview' => (string) $c->last_message_preview,
-            'last_message_at' => $c->last_message_at?->format('Y-m-d H:i:s'),
+            'last_message_at' => $serialized['last_message_at'] ?? null,
             'rating' => (int) $c->rating,
-            'create_time' => $c->create_time?->format('Y-m-d H:i:s'),
-            'closed_at' => $c->closed_at?->format('Y-m-d H:i:s'),
+            'create_time' => $serialized['create_time'] ?? null,
+            'closed_at' => $serialized['closed_at'] ?? null,
         ];
     }
 
@@ -172,11 +196,12 @@ class ConversationController extends Controller
     protected function detailPayload(Conversation $c, array $names = []): array
     {
         $row = $this->rowPayload($c, $names);
+        $serialized = $c->toArray();
         $row['visitor_user_id'] = $c->user_id ? (int) $c->user_id : null;
         $row['visitor_token_prefix'] = substr((string) $c->visitor_token, 0, 6);
         $row['close_reason'] = (string) $c->close_reason;
         $row['rating_comment'] = (string) $c->rating_comment;
-        $row['rated_at'] = $c->rated_at?->format('Y-m-d H:i:s');
+        $row['rated_at'] = $serialized['rated_at'] ?? null;
         $row['duration_seconds'] = $this->durationSeconds($c);
 
         return $row;
@@ -191,16 +216,20 @@ class ConversationController extends Controller
             ->orderBy('id')
             ->limit(self::DETAIL_MESSAGE_LIMIT)
             ->get()
-            ->map(fn (Message $m) => [
-                'id' => (int) $m->id,
-                'sender_type' => (string) $m->sender_type,
-                'sender_id' => $m->sender_id ? (int) $m->sender_id : null,
-                'msg_type' => (string) $m->msg_type,
-                'content' => (string) $m->content,
-                'meta' => $m->meta,
-                'is_read' => (int) $m->is_read,
-                'create_time' => $m->create_time?->format('Y-m-d H:i:s'),
-            ])
+            ->map(function (Message $m) {
+                $serialized = $m->toArray();
+
+                return [
+                    'id' => (int) $m->id,
+                    'sender_type' => (string) $m->sender_type,
+                    'sender_id' => $m->sender_id ? (int) $m->sender_id : null,
+                    'msg_type' => (string) $m->msg_type,
+                    'content' => (string) $m->content,
+                    'meta' => $m->meta,
+                    'is_read' => (int) $m->is_read,
+                    'create_time' => $serialized['create_time'] ?? null,
+                ];
+            })
             ->all();
     }
 

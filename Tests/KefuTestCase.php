@@ -54,6 +54,7 @@ abstract class KefuTestCase extends TestCase
         '2026_12_23_000002_create_app_cmspro_kefu_messages_table.php',
         '2026_12_23_000003_create_app_cmspro_kefu_agents_table.php',
         '2026_12_23_000004_create_app_cmspro_kefu_quick_replies_table.php',
+        '2026_12_23_000005_add_status_update_time_to_app_cmspro_kefu_messages_table.php',
     ];
 
     protected function setUp(): void

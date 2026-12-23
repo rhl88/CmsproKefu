@@ -4,6 +4,7 @@ namespace App\Apps\CmsproKefu\Services;
 
 use App\Apps\CmsproKefu\Models\Conversation;
 use App\Apps\CmsproKefu\Models\Message;
+use Illuminate\Support\Facades\DB;
 
 /**
  * AI 知识库机器人服务
@@ -205,13 +206,17 @@ class RobotService
             return;
         }
 
-        $fresh->status = Conversation::STATUS_WAITING;
-        $fresh->save();
-
         $tip = trim((string) $this->config->get('handoff_tip', '已为您转接人工客服，请稍候…'));
-        if ($tip !== '') {
-            $this->messages->append($fresh, Message::SENDER_SYSTEM, null, Message::TYPE_SYSTEM, $tip);
-        }
+
+        // 会话状态切回排队与系统提示消息落库保持同一事务
+        DB::transaction(function () use ($fresh, $tip) {
+            $fresh->status = Conversation::STATUS_WAITING;
+            $fresh->save();
+
+            if ($tip !== '') {
+                $this->messages->append($fresh, Message::SENDER_SYSTEM, null, Message::TYPE_SYSTEM, $tip);
+            }
+        });
 
         $this->messages->publishUpdate($fresh->fresh(), 'status');
         $this->conversations->tryAssign($fresh);

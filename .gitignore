@@ -1,5 +1,11 @@
 /node_modules/
 /.idea/
 /.vscode/
+.env
+.env.*
 *.log
+*.exe
+*.bak
+*.tmp
+venv/
 .DS_Store

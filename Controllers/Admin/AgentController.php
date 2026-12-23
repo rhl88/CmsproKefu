@@ -44,6 +44,8 @@ class AgentController extends Controller
             $admin = $adminMap->get((int) $a->admin_id);
             /** @var AdminUser|null $admin */
             $adminName = $admin ? (string) ($admin->name ?: $admin->username) : '';
+            // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+            $serialized = $a->toArray();
 
             return [
                 'id' => (int) $a->id,
@@ -57,9 +59,9 @@ class AgentController extends Controller
                 'max_sessions' => (int) $a->max_sessions,
                 'serving_count' => (int) ($servingCounts[$a->admin_id] ?? 0),
                 'total_sessions' => (int) $a->total_sessions,
-                'last_online_at' => $a->last_online_at?->format('Y-m-d H:i:s'),
+                'last_online_at' => $serialized['last_online_at'] ?? null,
                 'sort' => (int) $a->sort,
-                'create_time' => $a->create_time?->format('Y-m-d H:i:s'),
+                'create_time' => $serialized['create_time'] ?? null,
             ];
         });
 

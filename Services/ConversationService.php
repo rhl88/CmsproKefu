@@ -7,6 +7,7 @@ use App\Apps\CmsproKefu\Models\Conversation;
 use App\Http\Responses\ApiResponse;
 use App\Services\HookManager;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 在线客服会话服务
@@ -151,10 +152,13 @@ class ConversationService
             })->first();
         }
 
-        $conversation->agent_admin_id = $picked->admin_id;
-        $conversation->status = Conversation::STATUS_SERVING;
-        $conversation->save();
-        $picked->increment('total_sessions');
+        // 会话归属与坐席累计接待数必须同成同败
+        DB::transaction(function () use ($conversation, $picked) {
+            $conversation->agent_admin_id = $picked->admin_id;
+            $conversation->status = Conversation::STATUS_SERVING;
+            $conversation->save();
+            $picked->increment('total_sessions');
+        });
 
         $this->fireHook('cmspro.kefu.conversation.assigned', $conversation, $picked);
         $this->publishConversationUpdate($conversation->fresh(), 'status');
@@ -188,10 +192,12 @@ class ConversationService
             return ApiResponse::success(['conversation' => $conversation], '已接入该会话');
         }
 
-        $conversation->agent_admin_id = $adminId;
-        $conversation->status = Conversation::STATUS_SERVING;
-        $conversation->save();
-        $agent->increment('total_sessions');
+        DB::transaction(function () use ($conversation, $agent, $adminId) {
+            $conversation->agent_admin_id = $adminId;
+            $conversation->status = Conversation::STATUS_SERVING;
+            $conversation->save();
+            $agent->increment('total_sessions');
+        });
 
         // 客服接入后，未读的访客消息由该客服查看
         $this->publishConversationUpdate($conversation->fresh(), 'status');
@@ -224,9 +230,11 @@ class ConversationService
         }
 
         $previousAdminId = (int) $conversation->agent_admin_id;
-        $conversation->agent_admin_id = $toAdminId;
-        $conversation->save();
-        $target->increment('total_sessions');
+        DB::transaction(function () use ($conversation, $target, $toAdminId) {
+            $conversation->agent_admin_id = $toAdminId;
+            $conversation->save();
+            $target->increment('total_sessions');
+        });
 
         // 通知原坐席（会话已转出）、目标坐席与新会话频道
         if ($previousAdminId > 0) {

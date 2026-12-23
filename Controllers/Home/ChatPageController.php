@@ -55,6 +55,7 @@ class ChatPageController extends Controller
   window.__cmsproKefuLoaded = true;
 
   var BASE = __BASE__;
+  var ICON_URL = __ICON__;
   var cfgUrl = BASE + '/api/home/kefu/config';
 
   function ready(fn) {
@@ -94,7 +95,14 @@ class ChatPageController extends Controller
     if (w.avatar) {
       btn.innerHTML = '<img src="' + w.avatar.replace(/"/g, '&quot;') + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt="">';
     } else {
-      btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="12" width="5" height="8" rx="2" fill="currentColor"/><rect x="17" y="12" width="5" height="8" rx="2" fill="currentColor"/></svg>';
+      // 使用应用自带的 SVG 图标（Assets/icons/kefu-headset.svg），通过 mask 继承按钮文字色
+      btn.innerHTML = '';
+      var icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.style.cssText = 'width:26px;height:26px;display:block;background-color:currentColor;'
+        + '-webkit-mask:url("' + ICON_URL + '") center / contain no-repeat;'
+        + 'mask:url("' + ICON_URL + '") center / contain no-repeat;';
+      btn.appendChild(icon);
     }
 
     var panel = document.createElement('div');
@@ -131,6 +139,7 @@ class ChatPageController extends Controller
 JS;
 
         $js = str_replace('__BASE__', json_encode(rtrim($baseUrl, '/')), $js);
+        $js = str_replace('__ICON__', json_encode(asset('apps/cmspro.kefu/icons/kefu-headset.svg')), $js);
 
         return response($js, 200, [
             'Content-Type' => 'application/javascript; charset=utf-8',

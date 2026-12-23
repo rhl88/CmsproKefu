@@ -26,6 +26,9 @@ class CheckKefuPermission
     /** 权限码前缀 */
     private const PERMISSION_PREFIX = 'cmspro.kefu.';
 
+    /** 权限注册状态缓存前缀（key = 前缀 + 权限码） */
+    public const CACHE_KEY_PREFIX = 'cmspro.kefu:permission:registered:';
+
     /** 权限注册状态缓存时长（秒） */
     private const CACHE_TTL = 300;
 
@@ -66,7 +69,7 @@ class CheckKefuPermission
     private static function permissionRegistered(string $permissionCode): bool
     {
         return (bool) Cache::remember(
-            'cmspro.kefu:permission:registered:' . $permissionCode,
+            self::CACHE_KEY_PREFIX . $permissionCode,
             self::CACHE_TTL,
             function () use ($permissionCode) {
                 try {

@@ -10,9 +10,13 @@
     <link rel="stylesheet" href="{{ asset('Admin/css/variables.css') }}">
     <link rel="stylesheet" href="{{ asset('Admin/css/reset.css') }}">
     <style>
-        .q-content-cell { white-space: normal; word-break: break-word; color: #4b5563; }
-        .q-group { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #4f46e5; }
+        .q-content-cell { white-space: normal; word-break: break-word; color: #5f5f5f; }
+        .q-group { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(30, 159, 255, .1); color: #1e9fff; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
@@ -55,8 +59,8 @@
 
 <script type="text/html" id="tableToolbar">
     <div class="layui-btn-container">
-        <button class="layui-btn layui-btn-normal layui-btn-sm" lay-event="add">
-            <i class="fa fa-plus"></i> 新增快捷回复
+        <button class="layui-btn layui-btn-normal layui-btn-sm" lay-event="add" data-permission="cmspro.kefu.quickreply">
+            <i class="fa fa-plus" aria-hidden="true"></i> 新增快捷回复
         </button>
     </div>
 </script>
@@ -108,16 +112,27 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
 
     var searchWhere = {};
 
+    function hidePermButtons() {
+        $('[data-permission]').each(function () {
+            if (!window.hasPermission($(this).attr('data-permission'))) { $(this).hide(); }
+        });
+    }
+
     table.render({
         elem: '#qrTable',
         url: API + '/quick-replies',
         method: 'get',
         where: searchWhere,
-        page: true,
-        limit: 20,
-        limits: [20, 50, 100],
+        skin: false,
+        page: {
+            layout: ['count', 'prev', 'page', 'next', 'limit'],
+            groups: 5,
+            limit: 20,
+            limits: [20, 50, 100]
+        },
         toolbar: '#tableToolbar',
         defaultToolbar: [],
+        done: function () { hidePermButtons(); },
         request: { pageName: 'page', limitName: 'per_page' },
         parseData: function (res) {
             return {
@@ -129,12 +144,12 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
         },
         cols: [[
             { field: 'title', title: '标题', minWidth: 140, templet: function (d) { return esc(d.title); } },
-            { field: 'group_name', title: '分组', width: 110, align: 'center', templet: function (d) { return d.group_name ? '<span class="q-group">' + esc(d.group_name) + '</span>' : '<span style="color:#c0c4cc;">-</span>'; } },
+            { field: 'group_name', title: '分组', width: 110, align: 'center', templet: function (d) { return d.group_name ? '<span class="q-group">' + esc(d.group_name) + '</span>' : '<span style="color:#5f5f5f;">-</span>'; } },
             { field: 'content', title: '回复内容', minWidth: 260, templet: function (d) { return '<div class="q-content-cell">' + esc(d.content) + '</div>'; } },
             { field: 'sort', title: '排序', width: 70, align: 'center' },
             { field: 'hits', title: '使用次数', width: 90, align: 'center' },
             { field: 'status', title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
-            { title: '操作', width: 130, align: 'center', fixed: 'right', templet: function () { return '<a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a><a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>'; } }
+            { title: '操作', width: 130, align: 'center', fixed: 'right', templet: function () { return '<a class="layui-btn layui-btn-xs" lay-event="edit" data-permission="cmspro.kefu.quickreply">编辑</a><a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del" data-permission="cmspro.kefu.quickreply">删除</a>'; } }
         ]]
     });
 

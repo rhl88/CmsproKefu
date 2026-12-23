@@ -13,7 +13,7 @@ class Message extends BaseModel
     protected $table = 'app_cmspro_kefu_messages';
 
     public const CREATED_AT = 'create_time';
-    public const UPDATED_AT = null;
+    public const UPDATED_AT = 'update_time';
 
     public const SENDER_VISITOR = 'visitor';
     public const SENDER_AGENT = 'agent';
@@ -26,15 +26,17 @@ class Message extends BaseModel
 
     protected $fillable = [
         'conversation_id', 'sender_type', 'sender_id',
-        'msg_type', 'content', 'meta', 'is_read',
+        'msg_type', 'content', 'meta', 'is_read', 'status',
     ];
 
     protected $casts = [
         'conversation_id' => 'integer',
         'sender_id' => 'integer',
         'is_read' => 'integer',
+        'status' => 'integer',
         'meta' => 'array',
         'create_time' => 'datetime:Y-m-d H:i:s',
+        'update_time' => 'datetime:Y-m-d H:i:s',
     ];
 
     public function conversation(): BelongsTo

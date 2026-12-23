@@ -18,16 +18,20 @@
         .layui-form .layui-input-block { margin-left: 145px; }
         .layui-form .field-tips { font-size: 14px; color: #5f5f5f; cursor: help; margin-left: 4px; vertical-align: middle; }
         .layui-form .field-tips:hover { color: #1e9fff; }
-        .bottom { height: 52px; flex: none; box-sizing: border-box; border-top: 1px solid #eef0f4; background: #fff; text-align: right; }
+        .bottom { height: 52px; flex: none; box-sizing: border-box; border-top: 1px solid #e6e6e6; background: #fff; text-align: right; }
         .button-container { line-height: 52px; padding-right: 15px; }
         .set-card { background: #fff; border-radius: 6px; padding: 10px 20px 10px; }
         #setContent .layui-form-item { margin-bottom: 18px; }
-        .set-empty { padding: 60px 20px; text-align: center; color: #9ca3af; }
-        .set-empty i { font-size: 48px; color: #999; display: block; margin-bottom: 12px; }
-        .set-avail { font-size: 12px; color: #9ca3af; padding: 0 2px 6px; }
-        .set-avail .on { color: #16baaa; }
-        .set-avail .off { color: #c0c4cc; }
+        .set-empty { padding: 60px 20px; text-align: center; color: #5f5f5f; }
+        .set-empty i { font-size: 48px; color: #5f5f5f; display: block; margin-bottom: 12px; }
+        .set-avail { font-size: 12px; color: #5f5f5f; padding: 0 2px 6px; }
+        .set-avail .on { color: #16b777; }
+        .set-avail .off { color: #5f5f5f; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
@@ -44,8 +48,8 @@
         </div>
         <div class="bottom">
             <div class="button-container">
-                <button type="button" class="layui-btn" id="btnSave">保存设置</button>
-                <button type="button" class="layui-btn layui-btn-primary" id="btnReload">重置</button>
+                <button type="button" class="layui-btn" id="btnSave" data-permission="cmspro.kefu.setting">保存设置</button>
+                <button type="button" class="layui-btn layui-btn-primary" id="btnReload" data-permission="cmspro.kefu.setting">重置</button>
             </div>
         </div>
     </form>
@@ -226,8 +230,18 @@ layui.use(['form', 'layer', 'jquery'], function () {
     });
 
     $('#btnReload').on('click', function () {
-        if (DIRTY && !window.confirm('当前修改尚未保存，确定重置吗？')) { return; }
+        if (DIRTY) {
+            layer.confirm('当前修改尚未保存，确定重置吗？', { icon: 3, title: '重置设置' }, function (idx) {
+                layer.close(idx);
+                load();
+            });
+            return;
+        }
         load();
+    });
+
+    $('[data-permission]').each(function () {
+        if (!window.hasPermission($(this).attr('data-permission'))) { $(this).hide(); }
     });
 
     window.addEventListener('beforeunload', function (e) {

@@ -12,115 +12,119 @@
     <link rel="stylesheet" href="{{ asset('Admin/css/reset.css') }}">
     <style>
         html, body { height: 100%; margin: 0; }
-        body { background: #f2f4f7; overflow: hidden; font-size: 13px; color: #1f2937; }
+        body { background: whitesmoke; overflow: hidden; font-size: 13px; color: #333; }
         .wb { display: flex; height: 100vh; gap: 10px; padding: 10px; box-sizing: border-box; }
         .wb-col-list { width: 300px; flex: none; background: #fff; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 4px rgba(15, 23, 42, .06); }
         .wb-col-chat { flex: 1 1 auto; min-width: 0; background: #fff; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 4px rgba(15, 23, 42, .06); }
         .wb-col-side { width: 240px; flex: none; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 
         /* 左列 */
-        .wb-list-head { padding: 10px 12px 8px; border-bottom: 1px solid #eef0f4; }
+        .wb-list-head { padding: 10px 12px 8px; border-bottom: 1px solid #e6e6e6; }
         .wb-stats { display: flex; gap: 6px; margin-bottom: 8px; }
-        .wb-stat { flex: 1; background: #f6f8fa; border-radius: 8px; padding: 6px 0; text-align: center; }
-        .wb-stat .num { display: block; font-size: 17px; font-weight: 700; color: #16baaa; line-height: 1.2; }
-        .wb-stat:nth-child(1) .num { color: #f59e0b; }
-        .wb-stat:nth-child(2) .num { color: #16baaa; }
-        .wb-stat span:last-child { font-size: 11px; color: #8b95a5; }
+        .wb-stat { flex: 1; background: whitesmoke; border-radius: 8px; padding: 6px 0; text-align: center; }
+        .wb-stat .num { display: block; font-size: 17px; font-weight: 700; color: var(--global-primary-color); line-height: 1.2; }
+        .wb-stat:nth-child(1) .num { color: #ffb800; }
+        .wb-stat:nth-child(2) .num { color: var(--global-primary-color); }
+        .wb-stat span:last-child { font-size: 11px; color: #5f5f5f; }
         .wb-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-        .wb-tabs button { flex: 1; border: none; background: #f3f4f6; color: #4b5563; border-radius: 6px; padding: 6px 0; font-size: 12.5px; cursor: pointer; }
-        .wb-tabs button.on { background: #16baaa; color: #fff; }
+        .wb-tabs button { flex: 1; border: none; background: whitesmoke; color: #5f5f5f; border-radius: 6px; padding: 6px 0; font-size: 12.5px; cursor: pointer; }
+        .wb-tabs button.on { background: var(--global-primary-color); color: #fff; }
         .wb-search { display: flex; gap: 6px; }
-        .wb-search input { flex: 1; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0 8px; height: 30px; font-size: 12.5px; outline: none; }
-        .wb-search input:focus { border-color: #16baaa; }
-        .wb-search button { border: none; background: #16baaa; color: #fff; border-radius: 6px; padding: 0 10px; height: 30px; cursor: pointer; font-size: 12.5px; }
+        .wb-search input { flex: 1; border: 1px solid #e6e6e6; border-radius: 6px; padding: 0 8px; height: 30px; font-size: 12.5px; outline: none; }
+        .wb-search input:focus { border-color: var(--global-primary-color); }
+        .wb-search button { border: none; background: var(--global-primary-color); color: #fff; border-radius: 6px; padding: 0 10px; height: 30px; cursor: pointer; font-size: 12.5px; }
         .wb-list { flex: 1; overflow-y: auto; padding: 6px; }
         .wb-item { padding: 9px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
-        .wb-item:hover { background: #f5f7f9; }
-        .wb-item.active { background: #e8f8f6; border-color: #b7ebe5; }
+        .wb-item:hover { background: whitesmoke; }
+        .wb-item.active { background: rgba(22, 183, 119, .1); border-color: #16b777; }
         .wb-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-        .wb-item-name { font-weight: 600; font-size: 13px; color: #1f2937; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .wb-item-time { font-size: 11px; color: #9ca3af; flex: none; }
+        .wb-item-name { font-weight: 600; font-size: 13px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .wb-item-time { font-size: 11px; color: #5f5f5f; flex: none; }
         .wb-item-mid { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-        .wb-item-preview { font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-        .wb-item-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; color: #9ca3af; }
-        .wb-badge { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 4px; background: #eef0f4; color: #6b7280; flex: none; }
-        .wb-badge.s-waiting { background: #fef3c7; color: #b45309; }
-        .wb-badge.s-robot { background: #dcfce7; color: #15803d; }
-        .wb-badge.s-serving { background: #d1f2ee; color: #0f766e; }
-        .wb-badge.s-closed { background: #e5e7eb; color: #6b7280; }
-        .wb-unread { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; padding: 0 4px; background: #ef4444; color: #fff; border-radius: 8px; font-size: 11px; }
-        .wb-wait-min { color: #b45309; }
+        .wb-item-preview { font-size: 12px; color: #5f5f5f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+        .wb-item-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; color: #5f5f5f; }
+        .wb-badge { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 4px; background: #e6e6e6; color: #5f5f5f; flex: none; }
+        .wb-badge.s-waiting { background: rgba(255, 184, 0, .14); color: #ffb800; }
+        .wb-badge.s-robot { background: rgba(22, 183, 119, .12); color: #16b777; }
+        .wb-badge.s-serving { background: rgba(22, 183, 119, .12); color: #16b777; }
+        .wb-badge.s-closed { background: #e6e6e6; color: #5f5f5f; }
+        .wb-unread { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; padding: 0 4px; background: #ff5722; color: #fff; border-radius: 8px; font-size: 11px; }
+        .wb-wait-min { color: #ffb800; }
 
         /* 中列 */
-        .wb-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #9ca3af; gap: 8px; }
+        .wb-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #5f5f5f; gap: 8px; }
         .wb-empty-icon { font-size: 40px; }
-        .wb-empty a { color: #16baaa; text-decoration: none; }
+        .wb-empty a { color: var(--global-primary-color); text-decoration: none; }
         .wb-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-        .wb-chat-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #eef0f4; }
+        .wb-chat-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #e6e6e6; }
         .wb-chat-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
         .wb-visitor { font-size: 15px; font-weight: 600; }
-        .wb-chat-sub { font-size: 12px; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .wb-chat-sub { font-size: 12px; color: #5f5f5f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .wb-chat-actions { display: flex; gap: 6px; flex: none; }
-        .wb-btn { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 6px; padding: 0 12px; height: 30px; line-height: 28px; font-size: 12.5px; cursor: pointer; }
-        .wb-btn:hover { border-color: #16baaa; color: #16baaa; }
-        .wb-btn.ok { background: #16baaa; border-color: #16baaa; color: #fff; }
-        .wb-btn.ok:hover { background: #12a193; color: #fff; }
-        .wb-btn.danger { color: #dc2626; border-color: #f3c4c4; }
-        .wb-btn.danger:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
+        .wb-btn { border: 1px solid #e6e6e6; background: #fff; color: #333; border-radius: 6px; padding: 0 12px; height: 30px; line-height: 28px; font-size: 12.5px; cursor: pointer; }
+        .wb-btn:hover { border-color: var(--global-primary-color); color: var(--global-primary-color); }
+        .wb-btn.ok { background: var(--global-primary-color); border-color: var(--global-primary-color); color: #fff; }
+        .wb-btn.ok:hover { background: var(--global-primary-color); color: #fff; }
+        .wb-btn.danger { color: #ff5722; border-color: #ff5722; }
+        .wb-btn.danger:hover { background: #ff5722; border-color: #ff5722; color: #fff; }
         .wb-btn:disabled { opacity: .5; cursor: not-allowed; }
-        .wb-msgs { flex: 1; overflow-y: auto; padding: 14px; background: #f7f9fb; display: flex; flex-direction: column; gap: 12px; }
+        .wb-msgs { flex: 1; overflow-y: auto; padding: 14px; background: whitesmoke; display: flex; flex-direction: column; gap: 12px; }
         .wb-msg-row { display: flex; gap: 8px; max-width: 78%; }
         .wb-msg-row.mine, .wb-msg-row.visitor { align-self: flex-end; flex-direction: row-reverse; }
         .wb-msg-row.staff { align-self: flex-start; }
         .wb-msg-row.sys { align-self: center; max-width: 90%; }
-        .wb-msg-av { width: 30px; height: 30px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; background: #94a3b8; }
-        .wb-msg-av.visitor { background: #f59e0b; }
-        .wb-msg-av.agent { background: #16baaa; }
-        .wb-msg-av.robot { background: #10b981; }
+        .wb-msg-av { width: 30px; height: 30px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; background: #5f5f5f; }
+        .wb-msg-av.visitor { background: #ffb800; }
+        .wb-msg-av.agent { background: var(--global-primary-color); }
+        .wb-msg-av.robot { background: #16b777; }
         .wb-msg-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .wb-msg-row.mine .wb-msg-body, .wb-msg-row.visitor .wb-msg-body { align-items: flex-end; }
-        .wb-msg-who { font-size: 11px; color: #9ca3af; }
-        .wb-msg-bubble { padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #e5e7eb; line-height: 1.6; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; border-top-left-radius: 3px; }
-        .wb-msg-row.mine .wb-msg-bubble, .wb-msg-row.visitor .wb-msg-bubble { background: #16baaa; border-color: #16baaa; color: #fff; border-top-left-radius: 10px; border-top-right-radius: 3px; }
-        .wb-msg-row.visitor .wb-msg-bubble { background: #4b5563; border-color: #4b5563; }
-        .wb-msg-sys { font-size: 12px; color: #8b95a5; background: rgba(148, 163, 184, .15); border-radius: 999px; padding: 3px 12px; }
-        .wb-msg-src { font-size: 12px; color: #64748b; background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 5px 9px; margin-top: 2px; }
+        .wb-msg-who { font-size: 11px; color: #5f5f5f; }
+        .wb-msg-bubble { padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #e6e6e6; line-height: 1.6; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; border-top-left-radius: 3px; }
+        .wb-msg-row.mine .wb-msg-bubble, .wb-msg-row.visitor .wb-msg-bubble { background: var(--global-primary-color); border-color: var(--global-primary-color); color: #fff; border-top-left-radius: 10px; border-top-right-radius: 3px; }
+        .wb-msg-row.visitor .wb-msg-bubble { background: #5f5f5f; border-color: #5f5f5f; }
+        .wb-msg-sys { font-size: 12px; color: #5f5f5f; background: rgba(148, 163, 184, .15); border-radius: 999px; padding: 3px 12px; }
+        .wb-msg-src { font-size: 12px; color: #5f5f5f; background: whitesmoke; border: 1px dashed #e6e6e6; border-radius: 8px; padding: 5px 9px; margin-top: 2px; }
         .wb-msg-src div { margin-top: 2px; }
-        .wb-input-area { flex: none; border-top: 1px solid #eef0f4; padding: 10px 12px; background: #fff; }
-        .wb-input-tip { font-size: 12px; color: #b45309; background: #fff7e6; border: 1px solid #fde8bf; border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; display: none; }
-        .wb-input-area textarea { width: 100%; height: 76px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; resize: none; outline: none; font-size: 13.5px; line-height: 1.6; font-family: inherit; box-sizing: border-box; }
-        .wb-input-area textarea:focus { border-color: #16baaa; }
-        .wb-input-area textarea:disabled { background: #f3f4f6; }
+        .wb-input-area { flex: none; border-top: 1px solid #e6e6e6; padding: 10px 12px; background: #fff; }
+        .wb-input-tip { font-size: 12px; color: #ffb800; background: rgba(255, 184, 0, .12); border: 1px solid #ffb800; border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; display: none; }
+        .wb-input-area textarea { width: 100%; height: 76px; border: 1px solid #e6e6e6; border-radius: 8px; padding: 8px 10px; resize: none; outline: none; font-size: 13.5px; line-height: 1.6; font-family: inherit; box-sizing: border-box; }
+        .wb-input-area textarea:focus { border-color: var(--global-primary-color); }
+        .wb-input-area textarea:disabled { background: whitesmoke; }
         .wb-input-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-        .wb-input-count { font-size: 12px; color: #9ca3af; }
+        .wb-input-count { font-size: 12px; color: #5f5f5f; }
 
         /* 右列 */
         .wb-side-card { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 4px rgba(15, 23, 42, .06); }
         .wb-side-card.wb-quick-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-        .wb-side-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #374151; }
+        .wb-side-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #333; }
         .wb-status-btns { display: flex; gap: 6px; }
-        .wb-status-btns button { flex: 1; border: 1px solid #e5e7eb; background: #fff; border-radius: 6px; height: 28px; font-size: 12px; cursor: pointer; color: #4b5563; }
-        .wb-status-btns button.on { background: #16baaa; border-color: #16baaa; color: #fff; }
-        .wb-status-tip { margin-top: 8px; font-size: 12px; color: #9ca3af; }
-        .wb-status-tip a { color: #16baaa; }
+        .wb-status-btns button { flex: 1; border: 1px solid #e6e6e6; background: #fff; border-radius: 6px; height: 28px; font-size: 12px; cursor: pointer; color: #5f5f5f; }
+        .wb-status-btns button.on { background: var(--global-primary-color); border-color: var(--global-primary-color); color: #fff; }
+        .wb-status-tip { margin-top: 8px; font-size: 12px; color: #5f5f5f; }
+        .wb-status-tip a { color: var(--global-primary-color); }
         .wb-quick { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-        .wb-quick-item { text-align: left; border: 1px solid #eef0f4; background: #fafbfc; border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 12.5px; }
-        .wb-quick-item:hover { border-color: #16baaa; background: #f0fbfa; }
-        .wb-quick-item .q-title { font-weight: 600; color: #374151; }
-        .wb-quick-item .q-content { color: #6b7280; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .wb-quick-item { text-align: left; border: 1px solid #e6e6e6; background: whitesmoke; border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 12.5px; }
+        .wb-quick-item:hover { border-color: var(--global-primary-color); background: rgba(22, 183, 119, .06); }
+        .wb-quick-item .q-title { font-weight: 600; color: #333; }
+        .wb-quick-item .q-content { color: #5f5f5f; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
         .wb-agents { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
         .wb-agent-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
-        .wb-agent-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #cbd5e1; }
-        .wb-agent-dot.online { background: #22c55e; }
-        .wb-agent-dot.busy { background: #f59e0b; }
-        .wb-agent-dot.offline { background: #cbd5e1; }
-        .wb-agent-meta { color: #9ca3af; font-size: 11.5px; }
-        .wb-agents-empty, .wb-quick-empty { color: #9ca3af; font-size: 12px; padding: 4px 0; }
+        .wb-agent-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #e6e6e6; }
+        .wb-agent-dot.online { background: #16b777; }
+        .wb-agent-dot.busy { background: #ffb800; }
+        .wb-agent-dot.offline { background: #e6e6e6; }
+        .wb-agent-meta { color: #5f5f5f; font-size: 11.5px; }
+        .wb-agents-empty, .wb-quick-empty { color: #5f5f5f; font-size: 12px; padding: 4px 0; }
         .wb-side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .wb-side-head .wb-side-title { margin-bottom: 0; }
-        .wb-side-link { font-size: 12px; color: #2563eb; cursor: pointer; text-decoration: none; }
+        .wb-side-link { font-size: 12px; color: #1e9fff; cursor: pointer; text-decoration: none; }
         .wb-side-link:hover { text-decoration: underline; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="wb">
@@ -151,7 +155,7 @@
         <div class="wb-empty" id="wbEmpty">
             <div class="wb-empty-icon"><i class="fa fa-comments-o"></i></div>
             <div>请从左侧选择一个会话</div>
-            <div class="wb-empty-tip">未加入坐席？<a href="javascript:;" class="js-agents-popup">前往「客服坐席」添加自己</a></div>
+            <div class="wb-empty-tip">未加入坐席？<a href="javascript:;" class="js-agents-popup" data-permission="cmspro.kefu.agent">前往「客服坐席」添加自己</a></div>
         </div>
         <div class="wb-chat" id="wbChat" style="display:none;">
             <div class="wb-chat-head">
@@ -161,9 +165,9 @@
                     <span class="wb-chat-sub" id="wbChatSub"></span>
                 </div>
                 <div class="wb-chat-actions" id="wbChatActions">
-                    <button type="button" class="wb-btn ok" id="wbClaimBtn">接入会话</button>
-                    <button type="button" class="wb-btn" id="wbTransferBtn">转接</button>
-                    <button type="button" class="wb-btn danger" id="wbCloseBtn">结束会话</button>
+                    <button type="button" class="wb-btn ok" id="wbClaimBtn" data-permission="cmspro.kefu.workbench">接入会话</button>
+                    <button type="button" class="wb-btn" id="wbTransferBtn" data-permission="cmspro.kefu.workbench">转接</button>
+                    <button type="button" class="wb-btn danger" id="wbCloseBtn" data-permission="cmspro.kefu.workbench">结束会话</button>
                 </div>
             </div>
             <div class="wb-msgs" id="wbMsgs"></div>
@@ -172,7 +176,7 @@
                 <textarea id="wbInput" placeholder="输入回复内容，Enter 发送，Shift+Enter 换行" maxlength="1000"></textarea>
                 <div class="wb-input-bar">
                     <span class="wb-input-count" id="wbInputCount">0 / 1000</span>
-                    <button type="button" class="wb-btn ok" id="wbSendBtn">发送</button>
+                    <button type="button" class="wb-btn ok" id="wbSendBtn" data-permission="cmspro.kefu.workbench">发送</button>
                 </div>
             </div>
         </div>
@@ -191,7 +195,7 @@
         <div class="wb-side-card">
             <div class="wb-side-head">
                 <div class="wb-side-title">坐席列表</div>
-                <a href="javascript:;" class="wb-side-link js-agents-popup">添加坐席</a>
+                <a href="javascript:;" class="wb-side-link js-agents-popup" data-permission="cmspro.kefu.agent">添加坐席</a>
             </div>
             <div class="wb-agents" id="wbAgents"></div>
         </div>
@@ -359,7 +363,7 @@ layui.use(['layer', 'jquery'], function () {
     }
     function renderList() {
         if (!WB.list.length) {
-            elList.html('<div style="padding:30px 10px;text-align:center;color:#9ca3af;font-size:12.5px;">暂无会话</div>');
+            elList.html('<div style="padding:30px 10px;text-align:center;color:#5f5f5f;font-size:12.5px;">暂无会话</div>');
             return;
         }
         var html = '';
@@ -414,7 +418,7 @@ layui.use(['layer', 'jquery'], function () {
         $('#wbChat').show();
         renderList();
         renderChatHeader();
-        elMsgs.html('<div style="text-align:center;color:#9ca3af;padding:20px;">加载中…</div>');
+        elMsgs.html('<div style="text-align:center;color:#5f5f5f;padding:20px;">加载中…</div>');
         get('/workbench/conversations/' + item.id + '/messages', { after_id: 0 }).then(function (res) {
             if (res.code !== 0) {
                 layer.msg(res.message || '加载消息失败', { icon: 2 });
@@ -593,14 +597,17 @@ layui.use(['layer', 'jquery'], function () {
         }
         var html = '<div style="padding:14px 16px;max-height:340px;overflow-y:auto;">';
         candidates.forEach(function (a) {
-            html += '<div class="transfer-row" data-id="' + a.admin_id + '" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #eef0f4;border-radius:8px;margin-bottom:6px;cursor:pointer;">'
-                + '<span>' + esc(a.nickname || a.admin_name) + ' <span style="color:#9ca3af;font-size:12px;">' + esc(a.admin_name) + '</span></span>'
-                + '<span style="font-size:12px;color:#6b7280;">' + esc(a.status_label) + ' · 接待中 ' + a.serving_count + '/' + a.max_sessions + '</span>'
+            html += '<div class="transfer-row" data-id="' + a.admin_id + '" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e6e6e6;border-radius:8px;margin-bottom:6px;cursor:pointer;">'
+                + '<span>' + esc(a.nickname || a.admin_name) + ' <span style="color:#5f5f5f;font-size:12px;">' + esc(a.admin_name) + '</span></span>'
+                + '<span style="font-size:12px;color:#5f5f5f;">' + esc(a.status_label) + ' · 接待中 ' + a.serving_count + '/' + a.max_sessions + '</span>'
                 + '</div>';
         });
         html += '</div>';
         var idx = layer.open({
-            type: 1, title: '转接给其他客服', area: ['420px', 'auto'], shadeClose: true,
+            type: 1, title: '转接给其他客服', area: ['420px', 'auto'],
+            shade: [0.5, '#000'],
+            shadeClose: 0,
+            closeBtn: 1,
             content: html,
             success: function (layero) {
                 layero.find('.transfer-row').on('click', function () {
@@ -717,8 +724,9 @@ layui.use(['layer', 'jquery'], function () {
             type: 2,
             title: '客服坐席',
             area: ['98%', '98%'],
-            shade: 0.3,
-            shadeClose: false,
+            shade: [0.5, '#000'],
+            shadeClose: 0,
+            closeBtn: 1,
             maxmin: false,
             content: '/admin/cmspro/kefu/agents',
             end: function () {
@@ -748,7 +756,7 @@ layui.use(['layer', 'jquery'], function () {
         var html = '';
         WB.quickReplies.forEach(function (q, i) {
             html += '<button type="button" class="wb-quick-item" data-i="' + i + '">'
-                + '<div class="q-title">' + esc(q.title) + (q.group_name ? ' <span style="font-weight:400;color:#9ca3af;font-size:11.5px;">[' + esc(q.group_name) + ']</span>' : '') + '</div>'
+                + '<div class="q-title">' + esc(q.title) + (q.group_name ? ' <span style="font-weight:400;color:#5f5f5f;font-size:11.5px;">[' + esc(q.group_name) + ']</span>' : '') + '</div>'
                 + '<div class="q-content">' + esc(q.content) + '</div>'
                 + '</button>';
         });
@@ -834,7 +842,14 @@ layui.use(['layer', 'jquery'], function () {
         if (document.visibilityState === 'visible') { refreshAll(true); }
     });
 
+    function hidePermButtons() {
+        $('[data-permission]').each(function () {
+            if (!window.hasPermission($(this).attr('data-permission'))) { $(this).hide(); }
+        });
+    }
+
     updateInputCount();
+    hidePermButtons();
     loadOverview().then(function () {
         loadList();
         loadAgents();

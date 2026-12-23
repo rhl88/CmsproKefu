@@ -8,6 +8,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\HookManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 在线客服消息服务
@@ -41,28 +42,31 @@ class MessageService
         string $content,
         array $meta = []
     ): Message {
-        $message = Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_type' => $senderType,
-            'sender_id' => $senderId,
-            'msg_type' => $msgType,
-            'content' => $content,
-            'meta' => $meta !== [] ? $meta : null,
-            'is_read' => 0,
-        ]);
+        // 消息落库与会话摘要/未读数更新必须同成同败，避免出现「有新消息但摘要未变」的脏状态
+        return DB::transaction(function () use ($conversation, $senderType, $senderId, $msgType, $content, $meta) {
+            $message = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_type' => $senderType,
+                'sender_id' => $senderId,
+                'msg_type' => $msgType,
+                'content' => $content,
+                'meta' => $meta !== [] ? $meta : null,
+                'is_read' => 0,
+            ]);
 
-        $conversation->last_message_at = now();
-        $conversation->last_message_preview = $this->preview($content, $msgType);
-        $conversation->last_sender_type = $senderType;
+            $conversation->last_message_at = now();
+            $conversation->last_message_preview = $this->preview($content, $msgType);
+            $conversation->last_sender_type = $senderType;
 
-        if ($senderType === Message::SENDER_VISITOR) {
-            $conversation->agent_unread = (int) $conversation->agent_unread + 1;
-        } else {
-            $conversation->visitor_unread = (int) $conversation->visitor_unread + 1;
-        }
-        $conversation->save();
+            if ($senderType === Message::SENDER_VISITOR) {
+                $conversation->agent_unread = (int) $conversation->agent_unread + 1;
+            } else {
+                $conversation->visitor_unread = (int) $conversation->visitor_unread + 1;
+            }
+            $conversation->save();
 
-        return $message;
+            return $message;
+        });
     }
 
     /**
@@ -131,10 +135,14 @@ class MessageService
             return ApiResponse::error(42203, '回复内容包含敏感内容，请修改后再发送');
         }
 
-        $message = $this->append($conversation, Message::SENDER_AGENT, $adminId, Message::TYPE_TEXT, $content);
-        // 客服回复视作已处理完访客未读消息
-        $conversation->agent_unread = 0;
-        $conversation->save();
+        $message = DB::transaction(function () use ($conversation, $adminId, $content) {
+            $message = $this->append($conversation, Message::SENDER_AGENT, $adminId, Message::TYPE_TEXT, $content);
+            // 客服回复视作已处理完访客未读消息
+            $conversation->agent_unread = 0;
+            $conversation->save();
+
+            return $message;
+        });
 
         $this->publishUpdate($conversation->fresh(), 'message');
         $this->fireHook('cmspro.kefu.message.sent', $conversation, $message);
@@ -188,15 +196,17 @@ class MessageService
      */
     public function markReadByVisitor(Conversation $conversation): void
     {
-        Message::where('conversation_id', $conversation->id)
-            ->where('sender_type', '!=', Message::SENDER_VISITOR)
-            ->where('is_read', 0)
-            ->update(['is_read' => 1]);
+        DB::transaction(function () use ($conversation) {
+            Message::where('conversation_id', $conversation->id)
+                ->where('sender_type', '!=', Message::SENDER_VISITOR)
+                ->where('is_read', 0)
+                ->update(['is_read' => 1]);
 
-        if ((int) $conversation->visitor_unread !== 0) {
-            $conversation->visitor_unread = 0;
-            $conversation->save();
-        }
+            if ((int) $conversation->visitor_unread !== 0) {
+                $conversation->visitor_unread = 0;
+                $conversation->save();
+            }
+        });
     }
 
     /**
@@ -204,15 +214,17 @@ class MessageService
      */
     public function markReadByAgent(Conversation $conversation): void
     {
-        Message::where('conversation_id', $conversation->id)
-            ->where('sender_type', Message::SENDER_VISITOR)
-            ->where('is_read', 0)
-            ->update(['is_read' => 1]);
+        DB::transaction(function () use ($conversation) {
+            Message::where('conversation_id', $conversation->id)
+                ->where('sender_type', Message::SENDER_VISITOR)
+                ->where('is_read', 0)
+                ->update(['is_read' => 1]);
 
-        if ((int) $conversation->agent_unread !== 0) {
-            $conversation->agent_unread = 0;
-            $conversation->save();
-        }
+            if ((int) $conversation->agent_unread !== 0) {
+                $conversation->agent_unread = 0;
+                $conversation->save();
+            }
+        });
     }
 
     /**
@@ -222,20 +234,23 @@ class MessageService
      */
     public function conversationPayload(Conversation $conversation): array
     {
+        // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+        $serialized = $conversation->toArray();
+
         return [
             'id' => $conversation->id,
             'conversation_no' => $conversation->conversation_no,
             'status' => $conversation->status,
             'status_label' => $conversation->status_label,
             'agent_admin_id' => $conversation->agent_admin_id,
-            'last_message_at' => $conversation->last_message_at?->format('Y-m-d H:i:s'),
+            'last_message_at' => $serialized['last_message_at'] ?? null,
             'last_message_preview' => $conversation->last_message_preview,
             'last_sender_type' => $conversation->last_sender_type,
             'visitor_unread' => (int) $conversation->visitor_unread,
             'agent_unread' => (int) $conversation->agent_unread,
             'rating' => (int) $conversation->rating,
-            'closed_at' => $conversation->closed_at?->format('Y-m-d H:i:s'),
-            'create_time' => $conversation->create_time?->format('Y-m-d H:i:s'),
+            'closed_at' => $serialized['closed_at'] ?? null,
+            'create_time' => $serialized['create_time'] ?? null,
         ];
     }
 
@@ -249,7 +264,7 @@ class MessageService
             return true;
         }
 
-        $key = 'cmspro.kefu:rate:' . $visitorToken . ':' . date('YmdHi');
+        $key = 'cmspro.kefu:rate:' . $visitorToken . ':' . now()->format('YmdHi');
         $count = (int) Cache::get($key, 0);
         if ($count >= $limit) {
             return false;

@@ -141,7 +141,8 @@ class VisitorApiTest extends KefuTestCase
         $this->withHeaders($h)->postJson(self::VISITOR_API . '/send', ['conversation_id' => $conv->id, 'content' => str_repeat('长', 1001)])
             ->assertJson(['code' => 42202]);
 
-        // 频率限制：每分钟 2 条
+        // 频率限制：每分钟 2 条（固定测试时间，避免恰好跨自然分钟导致计数窗口重置）
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 12:00:00'));
         $this->seedConfig('rate_limit', '2');
         $this->withHeaders($h)->postJson(self::VISITOR_API . '/send', ['conversation_id' => $conv->id, 'content' => '第一条'])
             ->assertJson(['code' => 0]);
@@ -149,6 +150,7 @@ class VisitorApiTest extends KefuTestCase
             ->assertJson(['code' => 0]);
         $this->withHeaders($h)->postJson(self::VISITOR_API . '/send', ['conversation_id' => $conv->id, 'content' => '第三条'])
             ->assertJson(['code' => 42901]);
+        $this->travelBack();
     }
 
     public function test_visitor_messages_incremental_and_read(): void

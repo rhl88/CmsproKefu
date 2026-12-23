@@ -2,18 +2,19 @@
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
+    <link rel="stylesheet" href="{{ asset('CmsProUi/font-awesome/4.7.0/css/font-awesome.min.css') }}">
     <style>
         :root {
             --kefu-primary: {{ $color }};
-            --kefu-bg: #f4f6fb;
-            --kefu-text: #1f2937;
-            --kefu-muted: #8b95a5;
-            --kefu-border: #e5e9f0;
+            --kefu-bg: whitesmoke;
+            --kefu-text: #333;
+            --kefu-muted: #5f5f5f;
+            --kefu-border: #e6e6e6;
         }
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { height: 100%; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -27,7 +28,7 @@
             align-items: center;
             justify-content: center;
             padding: 24px 12px;
-            background: linear-gradient(160deg, #eef3ff 0%, #f7f9fc 55%, #eef7f3 100%);
+            background: linear-gradient(160deg, whitesmoke 0%, whitesmoke 55%, whitesmoke 100%);
         }
         .kefu-app {
             width: 100%;
@@ -69,20 +70,25 @@
         .kefu-brand-text { min-width: 0; }
         .kefu-title { font-size: 16px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .kefu-status { font-size: 12px; opacity: .85; margin-top: 2px; }
-        .kefu-header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+        .kefu-header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
         .kefu-header-btn {
             border: 1px solid rgba(255, 255, 255, .45);
             background: rgba(255, 255, 255, .12);
             color: #fff;
-            font-size: 12px;
+            font-size: 13px;
             line-height: 1;
-            padding: 7px 10px;
+            min-height: 44px;
+            padding: 0 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             border-radius: 999px;
             cursor: pointer;
             transition: background .15s ease;
         }
         .kefu-header-btn:hover { background: rgba(255, 255, 255, .26); }
-        .kefu-header-btn.icon { padding: 6px 8px; font-size: 16px; border-radius: 50%; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+        .kefu-header-btn:active { background: rgba(255, 255, 255, .32); }
+        .kefu-header-btn.icon { padding: 0; font-size: 18px; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
         /* 提示条 */
         .kefu-notice {
@@ -90,9 +96,9 @@
             display: none;
             padding: 8px 14px;
             font-size: 12.5px;
-            color: #8a5a00;
-            background: #fff6e0;
-            border-bottom: 1px solid #f5e4bd;
+            color: #5f5f5f;
+            background: rgba(255, 184, 0, .12);
+            border-bottom: 1px solid #ffb800;
             line-height: 1.5;
         }
 
@@ -112,10 +118,10 @@
         .msg-badge {
             width: 30px; height: 30px; border-radius: 50%; flex: none;
             display: flex; align-items: center; justify-content: center;
-            font-size: 12px; color: #fff; background: #94a3b8; overflow: hidden;
+            font-size: 12px; color: #fff; background: #5f5f5f; overflow: hidden;
         }
         .msg-badge.is-agent { background: var(--kefu-primary); }
-        .msg-badge.is-robot { background: #10b981; }
+        .msg-badge.is-robot { background: #16b777; }
         .msg-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .msg-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
         .msg-row.is-visitor .msg-body { align-items: flex-end; }
@@ -141,7 +147,7 @@
         .msg-row.is-system { align-self: center; max-width: 92%; }
         .msg-system {
             font-size: 12px;
-            color: #8b95a5;
+            color: #5f5f5f;
             background: rgba(148, 163, 184, .14);
             border-radius: 999px;
             padding: 3px 12px;
@@ -150,14 +156,14 @@
         }
         .msg-sources {
             margin-top: 4px;
-            border: 1px dashed #cbd5e1;
+            border: 1px dashed #e6e6e6;
             border-radius: 10px;
             padding: 6px 10px;
             font-size: 12px;
-            color: #64748b;
-            background: #f8fafc;
+            color: #5f5f5f;
+            background: whitesmoke;
         }
-        .msg-sources summary { cursor: pointer; color: #475569; }
+        .msg-sources summary { cursor: pointer; color: #5f5f5f; }
         .msg-sources li { margin-top: 3px; word-break: break-word; }
         .msg-sources ol { margin: 6px 0 0; padding-left: 18px; }
 
@@ -169,27 +175,33 @@
             border: 1px solid var(--kefu-border);
             border-radius: 14px;
             padding: 12px 14px;
-            background: #fafcff;
+            background: whitesmoke;
         }
         .kefu-rating-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-        .kefu-stars { display: flex; gap: 6px; margin-bottom: 8px; }
+        .kefu-stars { display: flex; gap: 8px; margin-bottom: 8px; }
         .kefu-star {
             border: none; background: none; cursor: pointer; padding: 0;
-            font-size: 24px; line-height: 1; color: #d5dbe5; transition: color .12s ease;
+            width: 44px; height: 44px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 24px; line-height: 1; color: #e6e6e6; transition: color .12s ease;
         }
-        .kefu-star.active { color: #f59e0b; }
+        .kefu-star.active { color: #ffb800; }
+        .kefu-star:active { transform: scale(.94); }
         .kefu-rating textarea {
-            width: 100%; height: 56px; resize: none; border: 1px solid var(--kefu-border);
-            border-radius: 8px; padding: 6px 8px; font-size: 12.5px; font-family: inherit; outline: none;
+            width: 100%; height: 64px; resize: none; border: 1px solid var(--kefu-border);
+            border-radius: 8px; padding: 8px 10px; font-size: 16px; font-family: inherit; outline: none;
         }
         .kefu-rating-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
         .kefu-btn {
             border: 1px solid var(--kefu-primary); background: var(--kefu-primary); color: #fff;
-            font-size: 13px; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+            font-size: 14px; min-height: 44px; padding: 0 18px; border-radius: 8px; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: opacity .15s ease;
         }
+        .kefu-btn:active { opacity: .82; }
         .kefu-btn.ghost { background: #fff; color: var(--kefu-primary); }
         .kefu-btn:disabled { opacity: .5; cursor: not-allowed; }
-        .kefu-rating-done { display: none; font-size: 13px; color: #16a34a; }
+        .kefu-rating-done { display: none; font-size: 13px; color: #16b777; }
 
         /* 输入区 */
         .kefu-footer {
@@ -204,29 +216,31 @@
         .kefu-footer textarea {
             flex: 1 1 auto;
             resize: none;
-            height: 42px;
+            height: 46px;
             max-height: 110px;
             border: 1px solid var(--kefu-border);
             border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 14px;
+            padding: 11px 12px;
+            font-size: 16px;
             line-height: 1.5;
             font-family: inherit;
             outline: none;
-            background: #f8fafc;
+            background: whitesmoke;
             transition: border-color .15s ease, background .15s ease;
         }
         .kefu-footer textarea:focus { border-color: var(--kefu-primary); background: #fff; }
         .kefu-footer textarea:disabled { opacity: .6; }
         .kefu-send {
             flex: none;
-            width: 46px; height: 42px;
+            width: 46px; height: 46px;
             border: none; border-radius: 10px;
             background: var(--kefu-primary); color: #fff;
+            font-size: 18px;
             cursor: pointer;
             display: flex; align-items: center; justify-content: center;
             transition: opacity .15s ease;
         }
+        .kefu-send:active { opacity: .85; }
         .kefu-send:disabled { opacity: .45; cursor: not-allowed; }
         .kefu-reopen { flex: 1; text-align: center; }
 
@@ -244,6 +258,24 @@
         }
         .kefu-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+        /* 确认弹层 */
+        .kefu-confirm {
+            position: absolute; inset: 0; z-index: 30;
+            display: none; align-items: center; justify-content: center;
+            padding: 24px; background: rgba(0, 0, 0, .45);
+        }
+        .kefu-confirm.show { display: flex; }
+        .kefu-confirm-box { width: 100%; max-width: 300px; background: #fff; border-radius: 14px; padding: 18px 18px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .2); }
+        .kefu-confirm-text { font-size: 14px; line-height: 1.6; color: #333; text-align: center; margin-bottom: 14px; }
+        .kefu-confirm-actions { display: flex; gap: 10px; }
+        .kefu-confirm-actions .kefu-btn { flex: 1; }
+
+        @media (prefers-reduced-motion: reduce) {
+            html, body { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+            .kefu-messages { scroll-behavior: auto; }
+        }
+
         @media (max-width: 520px) {
             .kefu-page { padding: 0; }
             .kefu-app { border-radius: 0; max-height: none; }
@@ -259,7 +291,7 @@
                     @if ($avatar !== '')
                         <img src="{{ $avatar }}" alt="">
                     @else
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="12" width="5" height="8" rx="2" fill="currentColor" stroke="none"/><rect x="17" y="12" width="5" height="8" rx="2" fill="currentColor" stroke="none"/></svg>
+                        <i class="fa fa-headset" aria-hidden="true"></i>
                     @endif
                 </div>
                 <div class="kefu-brand-text">
@@ -271,7 +303,7 @@
                 <button type="button" class="kefu-header-btn" id="btnHandoff" style="display:none;">转人工</button>
                 <button type="button" class="kefu-header-btn" id="btnClose" style="display:none;">结束</button>
                 @if ($embed)
-                    <button type="button" class="kefu-header-btn icon" id="btnEmbedClose" title="收起" aria-label="收起">×</button>
+                    <button type="button" class="kefu-header-btn icon" id="btnEmbedClose" title="收起" aria-label="收起"><i class="fa fa-times" aria-hidden="true"></i></button>
                 @endif
             </div>
         </header>
@@ -288,13 +320,13 @@
         <section class="kefu-rating" id="kefuRating">
             <div class="kefu-rating-title">本次服务您还满意吗？</div>
             <div class="kefu-stars" id="kefuStars">
-                <button type="button" class="kefu-star" data-value="1">★</button>
-                <button type="button" class="kefu-star" data-value="2">★</button>
-                <button type="button" class="kefu-star" data-value="3">★</button>
-                <button type="button" class="kefu-star" data-value="4">★</button>
-                <button type="button" class="kefu-star" data-value="5">★</button>
+                <button type="button" class="kefu-star" data-value="1" aria-label="1 星"><i class="fa fa-star" aria-hidden="true"></i></button>
+                <button type="button" class="kefu-star" data-value="2" aria-label="2 星"><i class="fa fa-star" aria-hidden="true"></i></button>
+                <button type="button" class="kefu-star" data-value="3" aria-label="3 星"><i class="fa fa-star" aria-hidden="true"></i></button>
+                <button type="button" class="kefu-star" data-value="4" aria-label="4 星"><i class="fa fa-star" aria-hidden="true"></i></button>
+                <button type="button" class="kefu-star" data-value="5" aria-label="5 星"><i class="fa fa-star" aria-hidden="true"></i></button>
             </div>
-            <textarea id="kefuRatingComment" maxlength="200" placeholder="欢迎留下您的建议（选填）"></textarea>
+            <textarea id="kefuRatingComment" maxlength="200" placeholder="欢迎留下您的建议（选填）" aria-label="评价内容"></textarea>
             <div class="kefu-rating-actions">
                 <button type="button" class="kefu-btn" id="btnSubmitRating">提交评价</button>
             </div>
@@ -304,11 +336,21 @@
         <footer class="kefu-footer" id="kefuFooter">
             <textarea id="kefuInput" rows="1" placeholder="请输入您想咨询的问题…" aria-label="输入消息"></textarea>
             <button type="button" class="kefu-send" id="kefuSend" title="发送" aria-label="发送">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+                <i class="fa fa-paper-plane" aria-hidden="true"></i>
             </button>
         </footer>
 
         <div class="kefu-toast" id="kefuToast"></div>
+
+        <div class="kefu-confirm" id="kefuConfirm" role="dialog" aria-modal="true" aria-labelledby="kefuConfirmText">
+            <div class="kefu-confirm-box">
+                <div class="kefu-confirm-text" id="kefuConfirmText"></div>
+                <div class="kefu-confirm-actions">
+                    <button type="button" class="kefu-btn ghost" id="kefuConfirmCancel">取消</button>
+                    <button type="button" class="kefu-btn" id="kefuConfirmOk">确定</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -703,7 +745,7 @@
 
     // ── 发送 ──────────────────────────────────────────────
     function autoGrow() {
-        elInput.style.height = '42px';
+        elInput.style.height = '46px';
         elInput.style.height = Math.min(110, elInput.scrollHeight) + 'px';
     }
 
@@ -762,15 +804,37 @@
         });
     }
 
+    var elConfirm = $('kefuConfirm');
+    var elConfirmText = $('kefuConfirmText');
+    var confirmCallback = null;
+
+    function askConfirm(text, onOk) {
+        elConfirmText.textContent = text;
+        confirmCallback = onOk;
+        elConfirm.classList.add('show');
+        $('kefuConfirmOk').focus();
+    }
+    function closeConfirm() {
+        elConfirm.classList.remove('show');
+        confirmCallback = null;
+    }
+    $('kefuConfirmCancel').addEventListener('click', closeConfirm);
+    $('kefuConfirmOk').addEventListener('click', function () {
+        var cb = confirmCallback;
+        closeConfirm();
+        if (typeof cb === 'function') { cb(); }
+    });
+
     function closeSession() {
         if (!state.conversation) { return; }
-        if (!window.confirm('确定结束本次会话吗？')) { return; }
-        api('POST', '/close', { conversation_id: state.conversation.id }).then(function (res) {
-            if (res.code !== 0) { toast(res.message || '操作失败'); return; }
-            var d = res.data || {};
-            if (d.conversation) { applyConversation(d.conversation, 0, false); }
-            toast('会话已结束');
-        }).catch(function () { toast('网络异常，请稍后重试'); });
+        askConfirm('确定结束本次会话吗？', function () {
+            api('POST', '/close', { conversation_id: state.conversation.id }).then(function (res) {
+                if (res.code !== 0) { toast(res.message || '操作失败'); return; }
+                var d = res.data || {};
+                if (d.conversation) { applyConversation(d.conversation, 0, false); }
+                toast('会话已结束');
+            }).catch(function () { toast('网络异常，请稍后重试'); });
+        });
     }
 
     function reopen() {

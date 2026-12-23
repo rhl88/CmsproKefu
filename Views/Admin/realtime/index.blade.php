@@ -12,19 +12,23 @@
     <style>
         .rt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 15px; margin-bottom: 15px; }
         .rt-card { background: #fff; border-radius: 8px; padding: 15px 18px; box-shadow: 0 1px 4px rgba(15, 23, 42, .06); }
-        .rt-card .k { font-size: 12.5px; color: #8b95a5; margin-bottom: 6px; }
-        .rt-card .v { font-size: 16px; font-weight: 600; color: #1f2937; display: flex; align-items: center; gap: 6px; }
-        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #cbd5e1; }
-        .dot.ok { background: #22c55e; }
-        .dot.bad { background: #ef4444; }
-        .dot.warn { background: #f59e0b; }
+        .rt-card .k { font-size: 12.5px; color: #5f5f5f; margin-bottom: 6px; }
+        .rt-card .v { font-size: 16px; font-weight: 600; color: #333; display: flex; align-items: center; gap: 6px; }
+        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e6e6e6; }
+        .dot.ok { background: #16b777; }
+        .dot.bad { background: #ff5722; }
+        .dot.warn { background: #ffb800; }
         .rt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-        .rt-kv { font-size: 13px; line-height: 2; color: #4b5563; }
-        .rt-kv .k { display: inline-block; width: 110px; color: #9ca3af; }
-        .rt-kv code { background: #f3f4f6; border-radius: 4px; padding: 1px 6px; font-family: Consolas, Monaco, monospace; font-size: 12px; color: #374151; }
-        .rt-pre { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px; font-family: Consolas, Monaco, monospace; font-size: 12px; line-height: 1.6; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
-        .rt-tip { font-size: 12.5px; color: #9ca3af; line-height: 1.8; }
+        .rt-kv { font-size: 13px; line-height: 2; color: #5f5f5f; }
+        .rt-kv .k { display: inline-block; width: 110px; color: #5f5f5f; }
+        .rt-kv code { background: whitesmoke; border-radius: 4px; padding: 1px 6px; font-family: Consolas, Monaco, monospace; font-size: 12px; color: #333; }
+        .rt-pre { background: #333; color: #fff; border-radius: 8px; padding: 12px 14px; font-family: Consolas, Monaco, monospace; font-size: 12px; line-height: 1.6; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
+        .rt-tip { font-size: 12.5px; color: #5f5f5f; line-height: 1.8; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
     </style>
+    @include('admin.partials.permission-script')
 </head>
 <body>
 <div class="pear-container">
@@ -35,12 +39,12 @@
                 实时通道由本地服务应用的可选拓展 <code>kefusignal</code> 承担 SSE 推送（独立 Go 进程）；拓展不可用时，客服工作台与访客聊天自动降级为 HTTP 轮询，功能不受影响。
             </div>
             <div class="rt-actions">
-                <button type="button" class="layui-btn layui-btn-sm" id="btnInstall"><i class="fa fa-download"></i> 安装 / 更新拓展</button>
-                <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="btnStart"><i class="fa fa-play"></i> 写入配置并启动</button>
-                <button type="button" class="layui-btn layui-btn-sm layui-btn-warm" id="btnRestart"><i class="fa fa-refresh"></i> 重启</button>
-                <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" id="btnStop"><i class="fa fa-stop"></i> 停止</button>
-                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnReload"><i class="fa fa-eye"></i> 刷新状态</button>
-                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnLogs"><i class="fa fa-file-text-o"></i> 查看日志</button>
+                <button type="button" class="layui-btn layui-btn-sm" id="btnInstall" data-permission="cmspro.kefu.realtime"><i class="fa fa-download" aria-hidden="true"></i> 安装 / 更新拓展</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="btnStart" data-permission="cmspro.kefu.realtime"><i class="fa fa-play" aria-hidden="true"></i> 写入配置并启动</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-warm" id="btnRestart" data-permission="cmspro.kefu.realtime"><i class="fa fa-refresh" aria-hidden="true"></i> 重启</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" id="btnStop" data-permission="cmspro.kefu.realtime"><i class="fa fa-stop" aria-hidden="true"></i> 停止</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnReload" data-permission="cmspro.kefu.realtime"><i class="fa fa-eye" aria-hidden="true"></i> 刷新状态</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnLogs" data-permission="cmspro.kefu.realtime"><i class="fa fa-file-text-o" aria-hidden="true"></i> 查看日志</button>
             </div>
         </div>
     </div>
@@ -51,7 +55,7 @@
         <div class="layui-col-md6">
             <div class="layui-card">
                 <div class="layui-card-body">
-                    <div style="font-size:14px;font-weight:600;margin-bottom:10px;color:#374151;">接入信息</div>
+                    <div style="font-size:14px;font-weight:600;margin-bottom:10px;color:#333;">接入信息</div>
                     <div class="rt-kv" id="rtConfig">加载中…</div>
                 </div>
             </div>
@@ -59,7 +63,7 @@
         <div class="layui-col-md6">
             <div class="layui-card">
                 <div class="layui-card-body">
-                    <div style="font-size:14px;font-weight:600;margin-bottom:10px;color:#374151;">Nginx 反向代理参考</div>
+                    <div style="font-size:14px;font-weight:600;margin-bottom:10px;color:#333;">Nginx 反向代理参考</div>
                     <pre class="rt-pre" id="nginxSample"># 在站点配置中追加：将 /kefu-sse/ 反代到本地推送进程（SSE 需关闭缓冲）
 location ^~ /kefu-sse/ {
     proxy_pass http://127.0.0.1:19482/;
@@ -154,7 +158,7 @@ layui.use(['layer', 'jquery'], function () {
         $('#rtCards').html(html);
 
         var kv = ''
-            + '<div><span class="k">运行配置：</span><code>' + esc(cfg.path || '-') + '</code>' + (cfg.exists ? ' <span style="color:#22c55e;">已生成</span>' : ' <span style="color:#f59e0b;">未生成</span>') + '</div>'
+            + '<div><span class="k">运行配置：</span><code>' + esc(cfg.path || '-') + '</code>' + (cfg.exists ? ' <span style="color:#16b777;">已生成</span>' : ' <span style="color:#ffb800;">未生成</span>') + '</div>'
             + '<div><span class="k">本机监听：</span><code>' + esc(cfg.listen || '-') + '</code></div>'
             + '<div><span class="k">公网路径：</span><code>' + esc(cfg.sse_url || '-') + '</code></div>'
             + '<div><span class="k">反代目标：</span><code>' + esc(cfg.nginx_upstream || '-') + '</code></div>'
@@ -237,6 +241,10 @@ layui.use(['layer', 'jquery'], function () {
                 $('#logBox').text(ajaxErrorText(xhr, '读取日志失败'));
             }
         });
+    });
+
+    $('[data-permission]').each(function () {
+        if (!window.hasPermission($(this).attr('data-permission'))) { $(this).hide(); }
     });
 
     loadOverview();

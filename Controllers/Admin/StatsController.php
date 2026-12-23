@@ -34,8 +34,10 @@ class StatsController extends Controller
      */
     public function data(Request $request)
     {
-        $endDate = $this->normalizeDate((string) $request->input('end_date', ''), date('Y-m-d'));
-        $startDate = $this->normalizeDate((string) $request->input('start_date', ''), date('Y-m-d', strtotime('-6 days')));
+        // 支持 date_range（laydate 区间选择器提交「开始 ~ 结束」），兼容旧口径 start_date / end_date
+        [$rawStart, $rawEnd] = ConversationController::parseDateRange($request);
+        $endDate = $this->normalizeDate($rawEnd, date('Y-m-d'));
+        $startDate = $this->normalizeDate($rawStart, date('Y-m-d', strtotime('-6 days')));
 
         if ($startDate > $endDate) {
             [$startDate, $endDate] = [$endDate, $startDate];

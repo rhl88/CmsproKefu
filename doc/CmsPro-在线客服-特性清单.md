@@ -39,7 +39,7 @@
 | 16 | 会话记录接口 | `GET /api/conversations`、`GET /api/conversations/{id}`、`GET /api/conversations/{id}/messages` | `ConversationController` |
 | 17 | 客服坐席接口 | `GET /api/agents`（含管理员下拉）、`POST /api/agents`、`PUT /api/agents/{id}`、`DELETE /api/agents/{id}` | `AgentController` |
 | 18 | 快捷回复接口 | `GET/POST /api/quick-replies`、`PUT/DELETE /api/quick-replies/{id}` | `QuickReplyController` |
-| 19 | 统计接口 | `GET /api/stats?start_date&end_date` | `StatsController::data()` |
+| 19 | 统计接口 | `GET /api/stats?date_range=开始 ~ 结束`（兼容旧参数 `start_date`/`end_date`） | `StatsController::data()` |
 | 20 | 设置接口 | `GET /api/settings`、`PUT /api/settings`（`items` 白名单校验） | `SettingController` |
 | 21 | 实时服务接口 | `GET /api/realtime/overview`、`POST /api/realtime/{install,start,stop,restart}`、`GET /api/realtime/logs` | `RealtimeController` |
 | 22 | 访客接口 | `GET /config`、`POST /session`、`GET /messages`、`POST /send|read|handoff|close|rate`、`GET /sse-ticket`（均以 `/api/home/kefu` 为前缀） | `Routes/home_api.php` / `KefuApiController` |
@@ -54,12 +54,13 @@
 | 表名 | 说明 | 关键字段 | 迁移文件 |
 |------|------|---------|---------|
 | `app_cmspro_kefu_conversations` | 会话表 | `conversation_no`（唯一）、`channel`、`visitor_token`、`user_id`、`visitor_name`、`visitor_contact`、`source_url`、`agent_admin_id`、`status`、`close_reason`、`last_message_at`、`last_message_preview`、`last_sender_type`、`visitor_unread`、`agent_unread`、`rating`、`rating_comment`、`rated_at`、`closed_at` | `Migrations/2026_12_23_000001_create_app_cmspro_kefu_conversations_table.php` |
-| `app_cmspro_kefu_messages` | 消息表 | `conversation_id`、`sender_type`、`sender_id`、`msg_type`、`content`、`meta`（JSON）、`is_read` | `Migrations/2026_12_23_000002_create_app_cmspro_kefu_messages_table.php` |
+| `app_cmspro_kefu_messages` | 消息表 | `conversation_id`、`sender_type`、`sender_id`、`msg_type`、`content`、`meta`（JSON）、`is_read`、`status`、`update_time` | `Migrations/2026_12_23_000002_create_app_cmspro_kefu_messages_table.php`、`2026_12_23_000005_add_status_update_time_to_app_cmspro_kefu_messages_table.php` |
 | `app_cmspro_kefu_agents` | 客服坐席表 | `admin_id`（唯一）、`nickname`、`avatar`、`status`（online/busy/offline）、`max_sessions`、`total_sessions`、`last_online_at`、`sort` | `Migrations/2026_12_23_000003_create_app_cmspro_kefu_agents_table.php` |
 | `app_cmspro_kefu_quick_replies` | 快捷回复表 | `group_name`、`title`、`content`、`sort`、`hits`、`status` | `Migrations/2026_12_23_000004_create_app_cmspro_kefu_quick_replies_table.php` |
 
 - 全部迁移带 `Schema::hasTable` 幂等保护；表注释仅在 MySQL 下执行 `ALTER TABLE ... COMMENT`，兼容 SQLite 测试环境。
-- 所有时间字段通过模型 `$casts` 统一输出 `Y-m-d H:i:s`。
+- 消息表基础字段 `status`（默认 1）与 `update_time` 由 `2026_12_23_000005` 补充，迁移内用 `Schema::hasColumn` 逐列判重，新增安装与已装环境均幂等可执行；模型 `Message` 同步 `UPDATED_AT = 'update_time'`、`$casts` 与 `$fillable`。
+- 全部时间字段通过模型 `$casts` 统一输出 `Y-m-d H:i:s`；Controller/Service 手写响应数组取模型 `toArray()` 序列化后的日期字段，不二次 `format()`。
 
 ### 4.2 模型
 
@@ -130,7 +131,8 @@ closed（已结束）：访客再次发起会话将创建新会话
 |---|------|------|---------|
 | 39 | 权限声明 | 7 个权限码：`cmspro.kefu.workbench/session/agent/quickreply/stats/setting/realtime` | `manifest.json` → `permissions` |
 | 40 | 权限注册 | 安装/升级时为已有启用角色补授全部权限（`syncWithoutDetaching`） | `Install::ensurePermissionsRegistered()/grantPermissionsToExistingRoles()` |
-| 41 | 后端校验 | `CheckKefuPermission`：权限码不存在时放行（兼容未注册环境）；无权限时 AJAX 返回 HTTP 403 `ApiResponse::error(40301,…)`，页面渲染 `Admin/errors/forbidden` 视图 | `Middleware/CheckKefuPermission.php` |
+| 41 | 后端校验 | `CheckKefuPermission`：权限码不存在时放行（兼容未注册环境）；无权限时 AJAX 返回 HTTP 403 `ApiResponse::error(40301,…)`，页面渲染 `Admin/errors/forbidden` 视图；权限注册状态缓存 300s，安装/升级/卸载后调用 `clearPermissionCache()` 主动失效 | `Middleware/CheckKefuPermission.php` / `Install.php` |
+| 41a | 前端按钮级权限 | 7 个后台页面统一 `@include('admin.partials.permission-script')` 注入 `CMSPRO_PERMISSIONS` 与 `hasPermission()`；工具栏按钮、行内操作按钮与工作台操作按钮声明 `data-permission="cmspro.kefu.*"`，页面初始化/表格 `done` 回调中按 `hasPermission()` 隐藏无权按钮 | `Views/Admin/*/index.blade.php` |
 
 ## 八、安装 / 卸载 / 升级
 
@@ -158,9 +160,11 @@ closed（已结束）：访客再次发起会话将创建新会话
 
 | # | 特性 | 说明 | 实现位置 |
 |---|------|------|---------|
-| 54 | 完整 HTML | 后台 7 个页面、错误页与前台聊天页均为独立完整 HTML（引用 Pear Admin / Layui 公共资源） | `Views/**` |
-| 55 | 前台聊天页 | `Home/chat.blade.php`：SSE 订阅 + 二进制/事件流降级轮询 + 评价弹窗 + `embed` 模式 `postMessage('kefu-close')` | `Views/Home/chat.blade.php` |
-| 56 | 悬浮挂件 | `ChatPageController::widgetScript()` 输出自包含 JS：`fetch /api/home/kefu/config` 后按 `widget` 配置挂按钮 + iframe `/kefu?embed=1&channel=widget` | `Controllers/Home/ChatPageController.php` |
+| 54 | 完整 HTML | 后台 7 个页面、错误页与前台聊天页均为独立完整 HTML（引用 Pear Admin / Layui 公共资源）；后台错误页同样引入 `Admin/css/variables.css` | `Views/**` |
+| 54a | 界面一致性 | 主色统一引用 `var(--global-primary-color)`、其余颜色收敛到语义色板（#1e9fff/#16b777/#ff5722/#ffb800/#5f5f5f/#e6e6e6/whitesmoke）；列表 `skin: false` + 完整 `page` 配置对象；日期筛选用 laydate 单输入框区间（`date_range`）；弹层统一 `shade:[0.5,'#000']`、`shadeClose:0`、`closeBtn:1` | `Views/Admin/*/index.blade.php` |
+| 54b | 图标规范 | 视图与挂件不再内联自绘 SVG 或 `★` 字符：后台与聊天页使用 FontAwesome 图标并加 `aria-hidden="true"`，挂件耳机图标存放在 `Assets/icons/kefu-headset.svg` 并以 CSS mask 渲染 | `Views/**` / `Assets/icons/` |
+| 55 | 前台聊天页 | `Home/chat.blade.php`：SSE 订阅 + 二进制/事件流降级轮询 + 评价弹窗 + `embed` 模式 `postMessage('kefu-close')`；引入 FontAwesome 图标、触控目标 ≥44px、输入字号 16px、支持 `prefers-reduced-motion`、结束会话使用自绘确认弹层 | `Views/Home/chat.blade.php` |
+| 56 | 悬浮挂件 | `ChatPageController::widgetScript()` 输出自包含 JS：`fetch /api/home/kefu/config` 后按 `widget` 配置挂按钮 + iframe `/kefu?embed=1&channel=widget`；默认图标用 `Assets/icons/kefu-headset.svg` 经 CSS mask 渲染 | `Controllers/Home/ChatPageController.php` |
 | 57 | 设置页 UI 规范 | 标签文案 ≤5 汉字（manifest title 已全部改短）；字段说明仅由名称右侧 `field-tips` 图标悬停 `layer.tips` 承载；保存栏固定底部 | `Views/Admin/settings/index.blade.php` |
 | 58 | 无权限页 | `Admin/errors/forbidden.blade.php`，接收 `$message` 变量 | `Views/Admin/errors/` |
 
@@ -175,12 +179,13 @@ closed（已结束）：访客再次发起会话将创建新会话
 
 | # | 特性 | 说明 | 实现位置 |
 |---|------|------|---------|
-| 61 | 测试基类 | `KefuTestCase`：注册 ServiceProvider、执行 4 个迁移、清缓存；提供管理员/权限/坐席/会话/配置构造方法 | `Tests/KefuTestCase.php` |
-| 62 | 特性测试 | 5 个测试类 51 个用例 423 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest` | `Tests/Feature/` |
+| 61 | 测试基类 | `KefuTestCase`：注册 ServiceProvider、执行 5 个迁移、清缓存；提供管理员/权限/坐席/会话/配置构造方法 | `Tests/KefuTestCase.php` |
+| 62 | 特性测试 | 6 个测试类 57 个用例 503 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest`、`AcceptanceFixTest`（验收整改回归） | `Tests/Feature/` |
 | 63 | Go 拓展测试 | `hub_test.go`：票据校验、频道校验、订阅广播等单元测试（`go test ./...` 通过） | `ext-src/kefusignal/hub_test.go` |
+| 64 | 应用 README | 应用根目录 `README.md`：官方地址、简介、目录结构、文档索引与测试命令 | `README.md` |
 
 ## 十三、版本历史
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
-| 1.0.0 | 2026-12-23 | 初始版本：访客挂件/聊天页、工作台、会话记录、坐席、快捷回复、统计、设置、AI 机器人兜底、kefusignal 实时推送拓展 |
+| 1.0.0 | 2026-12-23 | 初始版本：访客挂件/聊天页、工作台、会话记录、坐席、快捷回复、统计、设置、AI 机器人兜底、kefusignal 实时推送拓展；同日完成验收整改（按钮级权限、语义色板、laydate 日期区间、弹层与表格规范、多表写事务、消息表基础字段、README、权限缓存失效） |

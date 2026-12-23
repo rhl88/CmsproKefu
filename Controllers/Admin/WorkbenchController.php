@@ -454,6 +454,8 @@ class WorkbenchController extends Controller
     protected function listItem(Conversation $c, array $names = [], int $adminId = 0): array
     {
         $agentId = (int) $c->agent_admin_id;
+        // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+        $serialized = $c->toArray();
 
         return [
             'id' => (int) $c->id,
@@ -467,7 +469,7 @@ class WorkbenchController extends Controller
             'agent_admin_id' => $agentId ?: null,
             'agent_name' => $agentId && isset($names[$agentId]) ? $names[$agentId] : '',
             'last_message_preview' => (string) $c->last_message_preview,
-            'last_message_at' => $c->last_message_at?->format('Y-m-d H:i:s'),
+            'last_message_at' => $serialized['last_message_at'] ?? null,
             'last_sender_type' => (string) $c->last_sender_type,
             'agent_unread' => (int) $c->agent_unread,
             'visitor_unread' => (int) $c->visitor_unread,
@@ -475,8 +477,8 @@ class WorkbenchController extends Controller
             'is_mine' => $c->status === Conversation::STATUS_SERVING && $agentId === $adminId,
             'is_closed' => $c->isClosed(),
             'wait_minutes' => $this->waitMinutes($c),
-            'create_time' => $c->create_time?->format('Y-m-d H:i:s'),
-            'closed_at' => $c->closed_at?->format('Y-m-d H:i:s'),
+            'create_time' => $serialized['create_time'] ?? null,
+            'closed_at' => $serialized['closed_at'] ?? null,
         ];
     }
 
@@ -488,10 +490,12 @@ class WorkbenchController extends Controller
      */
     protected function detailItem(Conversation $c, array $names = [], int $adminId = 0): array
     {
+        $serialized = $c->toArray();
+
         return array_merge($this->listItem($c, $names, $adminId), [
             'visitor_user_id' => $c->user_id ? (int) $c->user_id : null,
             'rating_comment' => (string) $c->rating_comment,
-            'rated_at' => $c->rated_at?->format('Y-m-d H:i:s'),
+            'rated_at' => $serialized['rated_at'] ?? null,
             'close_reason' => (string) $c->close_reason,
         ]);
     }
@@ -518,6 +522,8 @@ class WorkbenchController extends Controller
     protected function agentPayload(Agent $a, array $names = [], array $servingCounts = [], int $currentAdminId = 0): array
     {
         $adminId = (int) $a->admin_id;
+        // 日期统一取模型序列化结果（casts 与 serializeDate 已输出 Y-m-d H:i:s），避免手工二次 format
+        $serialized = $a->toArray();
 
         return [
             'id' => (int) $a->id,
@@ -530,7 +536,7 @@ class WorkbenchController extends Controller
             'max_sessions' => (int) $a->max_sessions,
             'serving_count' => (int) ($servingCounts[$adminId] ?? 0),
             'total_sessions' => (int) $a->total_sessions,
-            'last_online_at' => $a->last_online_at?->format('Y-m-d H:i:s'),
+            'last_online_at' => $serialized['last_online_at'] ?? null,
             'is_me' => $adminId === $currentAdminId,
             'is_available' => $a->isAvailable(),
         ];
