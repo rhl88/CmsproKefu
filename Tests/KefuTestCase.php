@@ -63,7 +63,19 @@ abstract class KefuTestCase extends TestCase
 
         $this->app->register(ServiceProvider::class);
         $this->createAppTables();
+        $this->flushCache();
+    }
+
+    /**
+     * 清空缓存并将 SSE 可用性固定为「不可用」
+     *
+     * 测试环境不依赖本机真实 kefusignal 进程是否在运行；需要验证可用状态的用例
+     * （RealtimeServiceTest）会自行清理该缓存后再断言。
+     */
+    protected function flushCache(): void
+    {
         Cache::flush();
+        Cache::put('cmspro.kefu:sse:available', false, 60);
     }
 
     /**
@@ -130,7 +142,7 @@ abstract class KefuTestCase extends TestCase
             );
         }
 
-        Cache::flush();
+        $this->flushCache();
     }
 
     /**
@@ -144,7 +156,7 @@ abstract class KefuTestCase extends TestCase
         $ids = AdminPermission::whereIn('code', $codes)->pluck('id')->all();
         $role->permissions()->syncWithoutDetaching($ids);
 
-        Cache::flush();
+        $this->flushCache();
     }
 
     /**

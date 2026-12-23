@@ -94,6 +94,8 @@
 
 脚本会请求 `/api/home/kefu/config`，当 `enabled` 与 `widget.enabled` 均为开启时，按 `widget_position` / `widget_color` / `widget_avatar` 在页面角落渲染悬浮按钮，点击后以 iframe 打开 `/kefu?embed=1&channel=widget`。
 
+> 官网首页（Cmsprohome 应用）的浮动客服弹层已内置接入本应用：安装并启用在线客服后，官网访客点击客服头像发起的对话会直接进入本应用会话体系（`channel=web`，`source_url` 记录来源页面），在工作台实时查看与回复；未启用时官网保持原有 AI 知识库对话兜底。
+
 **方式二：独立聊天页**——直接访问 `https://你的域名/kefu`，或在站内用 iframe / 链接引入。
 
 **方式三：API 自助接入**——按第五章「访客 API」自行实现聊天界面。
