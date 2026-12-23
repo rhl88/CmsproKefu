@@ -116,6 +116,10 @@
         .wb-agent-dot.offline { background: #cbd5e1; }
         .wb-agent-meta { color: #9ca3af; font-size: 11.5px; }
         .wb-agents-empty, .wb-quick-empty { color: #9ca3af; font-size: 12px; padding: 4px 0; }
+        .wb-side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .wb-side-head .wb-side-title { margin-bottom: 0; }
+        .wb-side-link { font-size: 12px; color: #2563eb; cursor: pointer; text-decoration: none; }
+        .wb-side-link:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -147,7 +151,7 @@
         <div class="wb-empty" id="wbEmpty">
             <div class="wb-empty-icon"><i class="fa fa-comments-o"></i></div>
             <div>请从左侧选择一个会话</div>
-            <div class="wb-empty-tip">未加入坐席？<a href="/admin/cmspro/kefu/agents" target="_blank">前往「客服坐席」添加自己</a></div>
+            <div class="wb-empty-tip">未加入坐席？<a href="javascript:;" class="js-agents-popup">前往「客服坐席」添加自己</a></div>
         </div>
         <div class="wb-chat" id="wbChat" style="display:none;">
             <div class="wb-chat-head">
@@ -185,7 +189,10 @@
             <div class="wb-quick" id="wbQuick"></div>
         </div>
         <div class="wb-side-card">
-            <div class="wb-side-title">坐席列表</div>
+            <div class="wb-side-head">
+                <div class="wb-side-title">坐席列表</div>
+                <a href="javascript:;" class="wb-side-link js-agents-popup">添加坐席</a>
+            </div>
             <div class="wb-agents" id="wbAgents"></div>
         </div>
     </aside>
@@ -655,7 +662,7 @@ layui.use(['layer', 'jquery'], function () {
     function renderAgentBox() {
         var box = $('#wbAgentBox');
         if (!WB.myAgent) {
-            box.html('<div class="wb-status-tip" style="margin-top:0;">您还不是客服坐席，无法接入会话。<br><a href="/admin/cmspro/kefu/agents" target="_blank">前往坐席管理添加自己</a></div>');
+            box.html('<div class="wb-status-tip" style="margin-top:0;">您还不是客服坐席，无法接入会话。<br><a href="javascript:;" class="js-agents-popup">前往坐席管理添加自己</a></div>');
             return;
         }
         var st = WB.myAgent.status;
@@ -703,6 +710,28 @@ layui.use(['layer', 'jquery'], function () {
         });
         $('#wbAgents').html(html);
     }
+
+    // ── 添加坐席：iframe 弹出层（98% 宽高）────────────────────
+    function openAgentsLayer() {
+        layer.open({
+            type: 2,
+            title: '客服坐席',
+            area: ['98%', '98%'],
+            shade: 0.3,
+            shadeClose: false,
+            maxmin: false,
+            content: '/admin/cmspro/kefu/agents',
+            end: function () {
+                // 关闭后刷新概览与坐席列表：可能刚把自己添加为坐席
+                loadOverview();
+                loadAgents();
+            }
+        });
+    }
+    $(document).on('click', '.js-agents-popup', function (e) {
+        e.preventDefault();
+        openAgentsLayer();
+    });
 
     function loadQuickReplies() {
         return get('/workbench/quick-replies').then(function (res) {
