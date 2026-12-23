@@ -4,6 +4,7 @@
 # 版本控制
 .git/
 
-# 测试
+# 测试与开发脚本
 Tests/
 tests/
+scripts/
