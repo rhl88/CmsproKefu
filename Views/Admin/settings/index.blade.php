@@ -11,15 +11,18 @@
     <link rel="stylesheet" href="{{ asset('Admin/css/variables.css') }}">
     <link rel="stylesheet" href="{{ asset('Admin/css/reset.css') }}">
     <style>
-        html, body { height: 100%; margin: 0; overflow: hidden; }
-        .layui-form { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
-        .layui-form > .layui-row { height: calc(100vh - 52px); overflow-y: auto; padding: 15px; box-sizing: border-box; margin: 0; }
+        html, body { margin: 0; }
+        .pear-container { padding-bottom: 70px; }
         .layui-form .layui-form-label { width: 130px; margin-right: 15px; white-space: nowrap; box-sizing: border-box; text-align: left; }
         .layui-form .layui-input-block { margin-left: 145px; }
         .layui-form .field-tips { font-size: 14px; color: #5f5f5f; cursor: help; margin-left: 4px; vertical-align: middle; }
         .layui-form .field-tips:hover { color: #1e9fff; }
-        .bottom { height: 52px; flex: none; box-sizing: border-box; border-top: 1px solid #e6e6e6; background: #fff; text-align: right; }
-        .button-container { line-height: 52px; padding-right: 15px; }
+        /* 保存栏固定底部（U57），不随内容滚动 */
+        .bottom-bar {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 999;
+            height: 52px; background: #fff; border-top: 1px solid #e6e6e6; box-sizing: border-box;
+            display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 15px;
+        }
         .set-card { background: #fff; border-radius: 6px; padding: 10px 20px 10px; }
         #setContent .layui-form-item { margin-bottom: 18px; }
         .set-empty { padding: 60px 20px; text-align: center; color: #5f5f5f; }
@@ -27,6 +30,20 @@
         .set-avail { font-size: 12px; color: #5f5f5f; padding: 0 2px 6px; }
         .set-avail .on { color: #16b777; }
         .set-avail .off { color: #5f5f5f; }
+        /* 客服代码生成 */
+        .code-block { margin: 14px 0 20px; }
+        .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .code-title { font-size: 14px; font-weight: 600; color: #333; }
+        .code-desc { font-size: 13px; color: #5f5f5f; line-height: 1.7; margin: 0 0 10px; }
+        .code-box {
+            margin: 0; padding: 12px 14px; background: whitesmoke; border: 1px solid #e6e6e6; border-radius: 6px;
+            font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px; line-height: 1.7;
+            color: #333; white-space: pre-wrap; word-break: break-all;
+        }
+        .code-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; color: #5f5f5f; }
+        .code-row .code-size { width: 96px; height: 32px; line-height: 32px; padding: 0 8px; font-size: 13px; }
+        .code-row .code-gap { margin-left: 10px; }
+        .code-note { font-size: 12.5px; color: #5f5f5f; line-height: 1.7; padding: 10px 12px; background: #fff; border: 1px dashed #e6e6e6; border-radius: 6px; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
         }
@@ -46,13 +63,11 @@
                 </div>
             </div>
         </div>
-        <div class="bottom">
-            <div class="button-container">
-                <button type="button" class="layui-btn" id="btnSave" data-permission="cmspro.kefu.setting">保存设置</button>
-                <button type="button" class="layui-btn layui-btn-primary" id="btnReload" data-permission="cmspro.kefu.setting">重置</button>
-            </div>
-        </div>
     </form>
+    <div class="bottom-bar">
+        <button type="button" class="layui-btn" id="btnSave" data-permission="cmspro.kefu.setting">保存设置</button>
+        <button type="button" class="layui-btn layui-btn-primary" id="btnReload" data-permission="cmspro.kefu.setting">重置</button>
+    </div>
 </div>
 
 <script src="{{ asset('CmsProUi/component/layui/layui.js') }}"></script>
@@ -64,6 +79,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
     var GROUPS = [];
     var AVAIL = {};
     var DIRTY = false;
+    var KEFU_BASE = @json(rtrim(url('/'), '/'), JSON_UNESCAPED_SLASHES);
 
     $.ajaxSetup({
         headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
@@ -112,6 +128,79 @@ layui.use(['form', 'layer', 'jquery'], function () {
             }
         });
     }
+
+    // ===== 客服代码生成（外部系统接入）=====
+    function buildCodeTabHtml() {
+        return '<div class="layui-tab-item"><div class="set-card">'
+            + '<div class="code-block">'
+            + '<div class="code-head"><span class="code-title">客服按钮代码</span><button type="button" class="layui-btn layui-btn-sm" id="btnCopyWidgetCode">复制代码</button></div>'
+            + '<p class="code-desc">复制后粘贴到外部网站页面 &lt;/body&gt; 前，即可在页面角落显示悬浮客服按钮：位置、主题色、头像取自「挂件设置」，点击按钮弹出客服会话窗口。</p>'
+            + '<pre class="code-box" id="widgetCodeBox"></pre>'
+            + '</div>'
+            + '<div class="code-block">'
+            + '<div class="code-head"><span class="code-title">客服窗口代码</span><button type="button" class="layui-btn layui-btn-sm" id="btnCopyWindowCode">复制代码</button></div>'
+            + '<p class="code-desc">以 iframe 方式在外部网站页面中嵌入完整的客服对话窗口，适合帮助中心、联系我们等页面；可按需调整窗口宽高后复制代码。</p>'
+            + '<div class="code-row">'
+            + '<span>窗口宽度</span><input type="number" id="codeWidth" class="layui-input code-size" data-codegen="1" value="380" min="280" max="1200" step="10"><span>px</span>'
+            + '<span class="code-gap">窗口高度</span><input type="number" id="codeHeight" class="layui-input code-size" data-codegen="1" value="600" min="360" max="1200" step="10"><span>px</span>'
+            + '</div>'
+            + '<pre class="code-box" id="windowCodeBox"></pre>'
+            + '</div>'
+            + '<div class="code-note">使用提示：外部网站需能够访问当前站点地址（建议同为 HTTPS）；如需按站点区分会话来源，客服窗口代码已内置 channel=widget 参数。</div>'
+            + '</div></div>';
+    }
+
+    function kefuWidgetCode() {
+        return '<script src="' + KEFU_BASE + '/kefu/widget.js" defer><\/script>';
+    }
+
+    function kefuWindowCode() {
+        var w = parseInt($('#codeWidth').val(), 10);
+        var h = parseInt($('#codeHeight').val(), 10);
+        if (!w || w < 280 || w > 1200) { w = 380; }
+        if (!h || h < 360 || h > 1200) { h = 600; }
+        return '<iframe src="' + KEFU_BASE + '/kefu?embed=1&channel=widget" width="' + w + '" height="' + h + '"'
+            + ' style="border:0;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.12);max-width:100%;"'
+            + ' allow="clipboard-write" loading="lazy"></iframe>';
+    }
+
+    function refreshCodeBox() {
+        if (!$('#widgetCodeBox').length) { return; }
+        $('#widgetCodeBox').text(kefuWidgetCode());
+        $('#windowCodeBox').text(kefuWindowCode());
+    }
+
+    function copyCodeText(text, okText) {
+        var fallback = function () {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            var done = false;
+            try { done = document.execCommand('copy'); } catch (e) { done = false; }
+            document.body.removeChild(ta);
+            layer.msg(done ? (okText || '已复制') : '复制失败，请手动复制', { icon: done ? 1 : 2, time: 1500 });
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                layer.msg(okText || '已复制', { icon: 1, time: 1500 });
+            }, fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    $(document).on('click', '#btnCopyWidgetCode', function () {
+        copyCodeText(kefuWidgetCode(), '客服按钮代码已复制');
+    });
+    $(document).on('click', '#btnCopyWindowCode', function () {
+        copyCodeText(kefuWindowCode(), '客服窗口代码已复制');
+    });
+    $(document).on('input change', '#codeWidth, #codeHeight', function () {
+        refreshCodeBox();
+    });
 
     function renderSettings() {
         var $tabs = $('#setTabs'), $content = $('#setContent');
@@ -164,6 +253,11 @@ layui.use(['form', 'layer', 'jquery'], function () {
             $content.append(html);
         });
 
+        // 追加「客服代码」Tab：在线生成外部系统接入用的客服按钮代码与客服窗口代码
+        $tabs.append('<li>客服代码</li>');
+        $content.append(buildCodeTabHtml());
+        refreshCodeBox();
+
         form.render();
     }
 
@@ -183,7 +277,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
         layer.closeAll('tips');
     });
 
-    $('#setForm').on('input change', 'input, textarea, select', function () {
+    $('#setForm').on('input change', 'input:not([data-codegen]), textarea, select', function () {
         DIRTY = true;
     });
 

@@ -165,7 +165,9 @@ closed（已结束）：访客再次发起会话将创建新会话
 | 54b | 图标规范 | 视图与挂件不再内联自绘 SVG 或 `★` 字符：后台与聊天页使用 FontAwesome 图标并加 `aria-hidden="true"`，挂件耳机图标存放在 `Assets/icons/kefu-headset.svg` 并以 CSS mask 渲染 | `Views/**` / `Assets/icons/` |
 | 55 | 前台聊天页 | `Home/chat.blade.php`：SSE 订阅 + 二进制/事件流降级轮询 + 评价弹窗 + `embed` 模式 `postMessage('kefu-close')`；引入 FontAwesome 图标、触控目标 ≥44px、输入字号 16px、支持 `prefers-reduced-motion`、结束会话使用自绘确认弹层 | `Views/Home/chat.blade.php` |
 | 56 | 悬浮挂件 | `ChatPageController::widgetScript()` 输出自包含 JS：`fetch /api/home/kefu/config` 后按 `widget` 配置挂按钮 + iframe `/kefu?embed=1&channel=widget`；默认图标用 `Assets/icons/kefu-headset.svg` 经 CSS mask 渲染 | `Controllers/Home/ChatPageController.php` |
-| 57 | 设置页 UI 规范 | 标签文案 ≤5 汉字（manifest title 已全部改短）；字段说明仅由名称右侧 `field-tips` 图标悬停 `layer.tips` 承载；保存栏固定底部 | `Views/Admin/settings/index.blade.php` |
+| 57 | 设置页 UI 规范 | 标签文案 ≤5 汉字（manifest title 已全部改短）；字段说明仅由名称右侧 `field-tips` 图标悬停 `layer.tips` 承载；保存/重置按钮栏 `.bottom-bar` 固定页面底部右侧（position: fixed，内容区 padding-bottom 70px） | `Views/Admin/settings/index.blade.php` |
+| 57a | 客服代码生成 | 设置页内置「客服代码」Tab：在线生成「客服按钮代码」（`/kefu/widget.js` 一行 script）与「客服窗口代码」（iframe 嵌入，可调宽 280–1200 / 高 360–1200，默认 380×600），均支持一键复制 | `Views/Admin/settings/index.blade.php` |
+| 57b | 外部站点接入 | 访客接口叠加 `AllowKefuCors`（`Access-Control-Allow-Origin: *` + OPTIONS 预检 204）并逐路由豁免 CSRF，保障外部站点挂件脚本跨域读配置、iframe 跨站嵌入建立会话 | `Middleware/AllowKefuCors.php` / `Routes/home_api.php` |
 | 58 | 无权限页 | `Admin/errors/forbidden.blade.php`，接收 `$message` 变量 | `Views/Admin/errors/` |
 
 ## 十一、菜单系统
@@ -180,7 +182,7 @@ closed（已结束）：访客再次发起会话将创建新会话
 | # | 特性 | 说明 | 实现位置 |
 |---|------|------|---------|
 | 61 | 测试基类 | `KefuTestCase`：注册 ServiceProvider、执行 5 个迁移、清缓存；提供管理员/权限/坐席/会话/配置构造方法 | `Tests/KefuTestCase.php` |
-| 62 | 特性测试 | 6 个测试类 57 个用例 503 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest`、`AcceptanceFixTest`（验收整改回归） | `Tests/Feature/` |
+| 62 | 特性测试 | 7 个测试类 60 个用例 540 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest`、`AcceptanceFixTest`（验收整改回归）、`SettingsCodeAndCorsTest`（设置页底部栏/客服代码/跨域） | `Tests/Feature/` |
 | 63 | Go 拓展测试 | `hub_test.go`：票据校验、频道校验、订阅广播等单元测试（`go test ./...` 通过） | `ext-src/kefusignal/hub_test.go` |
 | 64 | 应用 README | 应用根目录 `README.md`：官方地址、简介、目录结构、文档索引与测试命令 | `README.md` |
 

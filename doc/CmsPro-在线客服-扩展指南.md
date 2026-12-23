@@ -228,6 +228,7 @@ $hooks->registerAction('cmspro.kefu.message.sent', function ($conversation, $mes
 6. **实时推送**：`RealtimeService::publish()` 失败静默返回 `false`，不会抛异常；请勿把推送结果当作业务成功的判据。频道名仅允许 `workbench`、`session:{数字}`、`agent:{数字}`，其他名称会被 `kefusignal` 拒绝。
 7. **HTTP 语义**：所有后台与访客接口业务错误均以 HTTP 200 + `code` 返回（未登录 401、无权限 403 除外），调用方需判断 `code === 0`。
 8. **时间格式**：模型输出时间统一 `Y-m-d H:i:s`，禁止再二次格式化或转 ISO 8601。
+9. **外部站点嵌入**：访客接口 `/api/home/kefu/*` 叠加 `Middleware\AllowKefuCors`（返回 `Access-Control-Allow-Origin: *`，支持 OPTIONS 预检），并逐路由 `withoutMiddleware(ValidateCsrfToken::class)` 豁免 CSRF；访客接口无登录态、身份只认 `X-Kefu-Token` 访客令牌，如需新增访客路由请保持同样的 CORS 与 CSRF 处理，后台接口不受影响。
 
 ## 八、版本与更新日志
 
