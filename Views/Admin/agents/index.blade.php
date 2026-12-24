@@ -191,10 +191,10 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
             + adminField
             + '<div class="layui-form-item"><label class="layui-form-label">客服昵称</label>'
             + '<div class="layui-input-block"><input type="text" name="nickname" maxlength="50" class="layui-input" placeholder="留空则使用工作人员名称" value="' + (isEdit ? esc(row.nickname) : '') + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">接待上限</label>'
-            + '<div class="layui-input-block"><input type="number" name="max_sessions" min="1" max="50" class="layui-input" style="width:160px;" value="' + (isEdit ? row.max_sessions : 5) + '"></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">初始状态</label>'
             + '<div class="layui-input-block"><select name="status" lay-search>' + statusOpts + '</select></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">接待上限</label>'
+            + '<div class="layui-input-block"><input type="number" name="max_sessions" min="1" max="50" class="layui-input" style="width:160px;" value="' + (isEdit ? row.max_sessions : 5) + '"></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">排序</label>'
             + '<div class="layui-input-block"><input type="number" name="sort" min="0" max="9999" class="layui-input" style="width:160px;" value="' + (isEdit ? row.sort : 0) + '"></div></div>'
             + '</form></div>';
