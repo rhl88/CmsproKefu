@@ -90,6 +90,8 @@ class AcceptanceFixTest extends KefuTestCase
         $this->assertStringContainsString('dateRange', $conversations);
         $this->assertStringNotContainsString('type="date"', $conversations);
         $this->assertStringContainsString('data-permission="cmspro.kefu.session"', $conversations);
+        $this->assertStringContainsString("table.on('rowDouble(convTable)'", $conversations);
+        $this->assertStringContainsString('双击任意行查看会话详情', $conversations);
 
         $quickReplies = (string) $this->get('/admin/cmspro/kefu/quick-replies')->getContent();
         $this->assertStringContainsString('skin: false', $quickReplies);

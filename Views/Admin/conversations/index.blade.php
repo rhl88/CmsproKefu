@@ -19,6 +19,8 @@
         .kefu-stars .off { color: #e6e6e6; }
         .conv-no { font-family: Consolas, Monaco, monospace; font-size: 12px; color: #5f5f5f; }
         .conv-contact { font-size: 11.5px; color: #5f5f5f; margin-top: 2px; }
+        .conv-dbl-tip { float: right; font-size: 12px; color: #5f5f5f; font-weight: normal; }
+        .layui-table-body .layui-table tbody tr { cursor: pointer; }
         /* 详情弹窗 */
         .conv-detail { display: flex; flex-direction: column; height: 100%; }
         .conv-detail-info { flex: none; padding: 10px 16px; background: whitesmoke; border-bottom: 1px solid #e6e6e6; font-size: 12.5px; color: #5f5f5f; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; }
@@ -44,7 +46,7 @@
 <body>
 <div class="pear-container">
     <div class="layui-card">
-        <div class="layui-card-header">在线客服 · 会话记录</div>
+        <div class="layui-card-header">在线客服 · 会话记录 <span class="conv-dbl-tip">双击任意行查看会话详情</span></div>
         <div class="layui-card-body">
             <form class="layui-form" lay-filter="searchForm" onsubmit="return false;">
                 <div class="layui-inline">
@@ -207,7 +209,7 @@ layui.use(['table', 'form', 'layer', 'laydate', 'jquery'], function () {
             { field: 'rating', title: '评价', width: 76, align: 'center', templet: '#ratingTpl' },
             { field: 'create_time', title: '创建时间', width: 160 },
             { field: 'closed_at', title: '结束时间', width: 160, templet: function (d) { return d.closed_at || '<span style="color:#5f5f5f;">-</span>'; } },
-            { title: '操作', width: 90, align: 'center', fixed: 'right', templet: function (d) { return '<a class="layui-btn layui-btn-xs" lay-event="detail" data-permission="cmspro.kefu.session">查看</a>'; } }
+            { title: '操作', width: 90, align: 'center', fixed: 'right', templet: function (d) { return '<a class="layui-btn layui-btn-xs" lay-event="detail" data-permission="cmspro.kefu.session" ondblclick="event.stopPropagation();">查看</a>'; } }
         ]]
     });
 
@@ -215,7 +217,15 @@ layui.use(['table', 'form', 'layer', 'laydate', 'jquery'], function () {
         if (obj.event === 'detail') { openDetail(obj.data); }
     });
 
+    // 双击行查看详情（与「查看」按钮同权限；操作列按钮上的双击已在按钮上阻止冒泡）
+    table.on('rowDouble(convTable)', function (obj) {
+        if (!window.hasPermission || !window.hasPermission('cmspro.kefu.session')) { return; }
+        openDetail(obj.data);
+    });
+
+    var detailLayerIndex = null;
     function openDetail(row) {
+        if (detailLayerIndex !== null) { layer.close(detailLayerIndex); detailLayerIndex = null; }
         var idx = layer.open({
             type: 1,
             title: '会话记录 · ' + esc(row.conversation_no),
@@ -240,8 +250,10 @@ layui.use(['table', 'form', 'layer', 'laydate', 'jquery'], function () {
                         layer.msg(ajaxErrorText(xhr, '加载失败'), { icon: 2 });
                     }
                 });
-            }
+            },
+            end: function () { if (detailLayerIndex === idx) { detailLayerIndex = null; } }
         });
+        detailLayerIndex = idx;
     }
 
     function renderDetail(data) {
