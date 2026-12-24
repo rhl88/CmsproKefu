@@ -57,9 +57,9 @@ class ConversationService
                 $existing->save();
             }
 
-            // 处于排队状态的会话，若当前有空闲坐席则立刻分配
+            // 处于排队状态的会话，若当前有空闲坐席则立刻分配（点击指定客服发起对话时优先分配给该客服）
             if ($existing->status === Conversation::STATUS_WAITING) {
-                $this->tryAssign($existing);
+                $this->tryAssign($existing, (int) ($data['agent_id'] ?? 0));
                 $existing->refresh();
             }
 
@@ -88,7 +88,7 @@ class ConversationService
         ]);
 
         if ($status === Conversation::STATUS_WAITING) {
-            $this->tryAssign($conversation);
+            $this->tryAssign($conversation, (int) ($data['agent_id'] ?? 0));
             $conversation->refresh();
         }
 
@@ -101,9 +101,10 @@ class ConversationService
     /**
      * 尝试为等待中的会话分配在线坐席
      *
-     * 分配成功返回被选中的坐席，否则返回 null（继续排队）。
+     * @param int $preferredAgentId 访客指定的客服坐席 ID（0 表示不指定）；指定坐席在线且未满额时优先分配，否则回退自动分配
+     * @return Agent|null 被选中的坐席，未分配返回 null
      */
-    public function tryAssign(Conversation $conversation): ?Agent
+    public function tryAssign(Conversation $conversation, int $preferredAgentId = 0): ?Agent
     {
         if ($conversation->isClosed() || $conversation->status !== Conversation::STATUS_WAITING) {
             return null;
@@ -120,6 +121,15 @@ class ConversationService
             ->selectRaw('agent_admin_id, COUNT(*) as c')
             ->groupBy('agent_admin_id')
             ->pluck('c', 'agent_admin_id');
+
+        if ($preferredAgentId > 0) {
+            $preferred = Agent::find($preferredAgentId);
+            if ($preferred
+                && $preferred->status === Agent::STATUS_ONLINE
+                && (int) ($counts[$preferred->admin_id] ?? 0) < max(1, (int) $preferred->max_sessions)) {
+                return $this->assignAgent($conversation, $preferred);
+            }
+        }
 
         $agents = Agent::query()
             ->where('status', Agent::STATUS_ONLINE)
@@ -152,18 +162,25 @@ class ConversationService
             })->first();
         }
 
-        // 会话归属与坐席累计接待数必须同成同败
-        DB::transaction(function () use ($conversation, $picked) {
-            $conversation->agent_admin_id = $picked->admin_id;
+        return $this->assignAgent($conversation, $picked);
+    }
+
+    /**
+     * 将会话分配给指定坐席（会话归属与累计接待数同成同败），并触达事件与实时通知
+     */
+    protected function assignAgent(Conversation $conversation, Agent $agent): Agent
+    {
+        DB::transaction(function () use ($conversation, $agent) {
+            $conversation->agent_admin_id = $agent->admin_id;
             $conversation->status = Conversation::STATUS_SERVING;
             $conversation->save();
-            $picked->increment('total_sessions');
+            $agent->increment('total_sessions');
         });
 
-        $this->fireHook('cmspro.kefu.conversation.assigned', $conversation, $picked);
+        $this->fireHook('cmspro.kefu.conversation.assigned', $conversation, $agent);
         $this->publishConversationUpdate($conversation->fresh(), 'status');
 
-        return $picked;
+        return $agent;
     }
 
     /**

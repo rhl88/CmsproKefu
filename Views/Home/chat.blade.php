@@ -362,6 +362,7 @@
         enabled: @json((bool) $enabled),
         embed: @json((bool) $embed),
         channel: @json((string) $channel),
+        agentId: @json((int) ($agentId ?? 0)),
         offlineMessage: @json((string) $offlineMessage),
         workHoursEnabled: @json((bool) $workHoursEnabled),
         inWorkTime: @json((bool) $inWorkTime)
@@ -399,6 +400,7 @@
     var elClosedTip = $('kefuClosedTip');
     var elClosedText = $('kefuClosedText');
     var elRating = $('kefuRating');
+    var elRatingDone = $('kefuRatingDone');
     var elToast = $('kefuToast');
     var elHandoff = $('btnHandoff');
     var elCloseBtn = $('btnClose');
@@ -628,7 +630,8 @@
     function openSession() {
         return api('POST', '/session', {
             channel: BOOT.channel,
-            source_url: location.href
+            source_url: location.href,
+            agent_id: BOOT.agentId || 0
         }).then(function (res) {
             if (res.code !== 0) {
                 throw new Error(res.message || '会话创建失败');

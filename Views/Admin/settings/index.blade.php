@@ -356,7 +356,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
             return;
         }
         var body = '<div class="demo-page">'
-            + '<div class="demo-note">以下为外部网站引入代码后的实际展示效果（客服在线状态每 20 秒自动刷新）：</div>'
+            + '<div class="demo-note">以下为外部网站引入代码后的实际展示效果（客服在线状态每 20 秒自动刷新；点击在线客服的头像即可发起对话）：</div>'
             + kefuAgentsCode()
             + '</div>';
         openCodePreview('预览 - 客服列表代码', body);

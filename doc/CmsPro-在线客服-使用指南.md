@@ -83,7 +83,7 @@
 - 客服设置页 `/admin/cmspro/kefu/settings`：按配置组（基础 / 挂件 / 分配 / 机器人 / 安全）分 Tab 展示，保存与重置按钮固定在页面底部右侧，不随内容滚动。
 - 挂件设置增强：「客服头像」为单行文本框，右侧提供「上传」（调框架附件上传接口 `/api/admin/attachments/upload`，`app_id=cmspro.kefu`）与「从附件中选择」（弹层选择附件库图片）按钮，并在末尾显示圆形头像预览；「主题色」文本框只读，点击颜色号或色块弹出颜色选择器，选中后自动回填十六进制色值。
 - 页面末尾内置「**客服代码**」Tab，用于在线生成外部系统接入代码，每段代码均提供「复制代码」与「预览」按钮（预览以弹出层内嵌 iframe，按真实接入方式渲染代码效果）：
-  - **客服列表代码**：勾选要展示的客服（默认全选，可点击取消/恢复，显示已选人数），生成 `<script src="https://你的域名/kefu/agents.js?ids=1,2" defer></script>`；粘贴到外部网站需要显示客服列表的位置，即可展示所选客服的头像、昵称与在线状态（在线/忙碌/离线，每 20 秒自动刷新）。列表脚本请求 `/api/home/kefu/agents?ids=...`，仅返回所选客服的公开信息；在线客服总开关关闭时统一按离线展示；
+  - **客服列表代码**：勾选要展示的客服（默认全选，可点击取消/恢复，显示已选人数），生成 `<script src="https://你的域名/kefu/agents.js?ids=1,2" defer></script>`；粘贴到外部网站需要显示客服列表的位置，即可展示所选客服的头像、昵称与在线状态（在线/忙碌/离线，每 20 秒自动刷新）；**在线客服的头像可点击**，点击后在当前页面弹出客服对话窗口（`/kefu?embed=1&channel=widget&agent_id=客服ID`），并优先把会话分配给该客服（若该客服已离线或接待已满则回退自动分配/排队）。列表脚本请求 `/api/home/kefu/agents?ids=...`，仅返回所选客服的公开信息；在线客服总开关关闭时统一按离线展示；
   - **客服按钮代码**：`<script src="https://你的域名/kefu/widget.js" defer></script>`，粘贴到外部网站 `</body>` 前即可显示悬浮客服按钮（位置/主题色/头像取自「挂件设置」），点击弹出客服窗口；
   - **客服窗口代码**：可填写窗口宽度（280–1200px，默认 380）与高度（360–1200px，默认 600），生成 `<iframe src="https://你的域名/kefu?embed=1&channel=widget" ... allow="clipboard-write">` 嵌入代码。
 - 外部站点接入说明：`/api/home/kefu/*` 访客接口已附带 `Access-Control-Allow-Origin: *` 跨域响应头（支持 OPTIONS 预检），并豁免 CSRF（访客身份由 `X-Kefu-Token` 令牌校验），因此外部站点引入挂件脚本、客服列表脚本或 iframe 嵌入聊天窗口均可正常建立会话/读取公开状态；外部站点需可访问当前站点地址，HTTPS 页面建议使用 HTTPS 地址。
@@ -170,7 +170,7 @@ location ^~ /kefu-sse/ {
 |------|-----|------|
 | GET | `/config` | 公开配置（站点/挂件/轮询/SSE 可用性等） |
 | GET | `/agents?ids=1,2` | 客服列表公开数据（仅所选客服的昵称/头像/状态，无认证；总开关关闭时统一返回离线） |
-| POST | `/session` | 创建或恢复会话；`{channel?, visitor_name?, visitor_contact?, source_url?}`，返回 `visitor_token`、`conversation`、`messages`、`queue_position`、`sse`（含票据） |
+| POST | `/session` | 创建或恢复会话；`{channel?, visitor_name?, visitor_contact?, source_url?, agent_id?}`（`agent_id` 为指定客服坐席 ID，在线且未满额时优先分配），返回 `visitor_token`、`conversation`、`messages`、`queue_position`、`sse`（含票据） |
 | GET | `/messages?conversation_id=&after_id=` | 历史（`after_id=0`）或增量消息，并清访客未读 |
 | POST | `/send` | 发送消息 `{conversation_id, content}`，`status=robot` 且机器人可用时触发机器人处理 |
 | POST | `/read` | 访客已读 |

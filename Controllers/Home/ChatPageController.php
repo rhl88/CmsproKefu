@@ -28,6 +28,7 @@ class ChatPageController extends Controller
             'enabled' => $enabled,
             'embed' => $request->boolean('embed'),
             'channel' => $request->input('channel') === 'widget' ? 'widget' : 'web',
+            'agentId' => max(0, (int) $request->input('agent_id', 0)),
             'title' => (string) $this->config->get('site_title', '在线客服'),
             'color' => $this->safeColor((string) $this->config->get('widget_color', '#2563eb')),
             'avatar' => (string) $this->config->get('widget_avatar', ''),
@@ -207,6 +208,42 @@ JS;
   if (document.readyState !== 'loading') { mount(); }
   else { document.addEventListener('DOMContentLoaded', mount); }
 
+  // ── 点击在线客服头像发起对话（弹窗内嵌聊天页，并携带指定客服 ID）──
+  var chatModal = null;
+  var chatFrame = null;
+
+  function closeChat() {
+    if (chatModal && chatModal.parentNode) { chatModal.parentNode.removeChild(chatModal); }
+    chatModal = null;
+    chatFrame = null;
+  }
+
+  function openChat(agentId) {
+    var id = String(agentId == null ? '' : agentId);
+    if (!/^\d+$/.test(id)) { return; }
+    if (!chatModal) {
+      chatModal = document.createElement('div');
+      chatModal.className = 'cmspro-kefu-chat-modal';
+      chatModal.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+      var panel = document.createElement('div');
+      panel.className = 'cmspro-kefu-chat-panel';
+      panel.style.cssText = 'position:relative;width:400px;max-width:100%;height:640px;max-height:100%;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.28);';
+      chatFrame = document.createElement('iframe');
+      chatFrame.className = 'cmspro-kefu-chat-frame';
+      chatFrame.setAttribute('allow', 'clipboard-write');
+      chatFrame.style.cssText = 'width:100%;height:100%;border:0;display:block;';
+      panel.appendChild(chatFrame);
+      chatModal.appendChild(panel);
+      chatModal.addEventListener('click', function (e) { if (e.target === chatModal) { closeChat(); } });
+      document.body.appendChild(chatModal);
+    }
+    chatFrame.src = BASE + '/kefu?embed=1&channel=widget&agent_id=' + encodeURIComponent(id);
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e && e.data && e.data.type === 'kefu-close') { closeChat(); }
+  });
+
   function render(list) {
     while (box.firstChild) { box.removeChild(box.firstChild); }
     if (!list || !list.length) { return; }
@@ -218,8 +255,22 @@ JS;
       card.className = 'cmspro-kefu-agent';
       card.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:170px;padding:10px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 2px 8px rgba(15,23,42,.05);box-sizing:border-box;';
 
-      var avatar = document.createElement('span');
-      avatar.style.cssText = 'width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#eef4ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;';
+      var nameText = String(a.nickname || '客服');
+      var canChat = a.status === 'online' && /^\d+$/.test(String(a.id == null ? '' : a.id));
+      var avatar = document.createElement(canChat ? 'button' : 'span');
+      if (canChat) {
+        avatar.type = 'button';
+        avatar.className = 'cmspro-kefu-agent-avatar';
+        avatar.title = '点击咨询';
+        avatar.setAttribute('aria-label', '向' + nameText + '发起对话');
+        avatar.addEventListener('click', function (e) { e.stopPropagation(); openChat(a.id); });
+      }
+      avatar.style.cssText = 'width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#eef4ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;'
+        + (canChat ? 'border:0;padding:0;cursor:pointer;transition:box-shadow .15s ease;' : '');
+      if (canChat) {
+        avatar.onmouseenter = function () { avatar.style.boxShadow = '0 0 0 3px rgba(37,99,235,.18)'; };
+        avatar.onmouseleave = function () { avatar.style.boxShadow = 'none'; };
+      }
       if (a.avatar) {
         var img = document.createElement('img');
         img.alt = '';

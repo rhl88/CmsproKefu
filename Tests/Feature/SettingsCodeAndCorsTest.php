@@ -155,6 +155,9 @@ class SettingsCodeAndCorsTest extends KefuTestCase
         $this->assertStringContainsString('忙碌', $js);
         $this->assertStringContainsString('离线', $js);
         $this->assertStringContainsString('setInterval(load, 20000)', $js);
+        $this->assertStringContainsString('cmspro-kefu-chat-modal', $js);
+        $this->assertStringContainsString("agent_id=' + encodeURIComponent(id)", $js);
+        $this->assertStringContainsString('点击咨询', $js);
 
         // 非法 ids 清洗为空，不输出脚本注入内容
         $bad = $this->get('/kefu/agents.js?ids=<script>');

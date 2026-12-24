@@ -185,6 +185,7 @@ class KefuApiController extends Controller
             'visitor_contact' => (string) $request->input('visitor_contact', ''),
             'source_url' => (string) $request->input('source_url', $request->headers->get('referer', '')),
             'user_id' => $userId,
+            'agent_id' => max(0, (int) $request->input('agent_id', 0)),
         ]);
 
         $conversation = $result['conversation'];

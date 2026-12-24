@@ -60,6 +60,27 @@ class VisitorApiTest extends KefuTestCase
         $res->assertJsonPath('data.conversation.agent_admin_id', $admin->id);
     }
 
+    public function test_open_session_prefers_requested_online_agent(): void
+    {
+        // 默认策略本应分给排序靠前/空闲的坐席，指定 agent_id 时优先分给该在线坐席
+        $firstAdmin = $this->createAdmin();
+        $this->createAgent($firstAdmin, ['status' => Agent::STATUS_ONLINE, 'sort' => 0]);
+        $secondAdmin = $this->createAdmin();
+        $secondAgent = $this->createAgent($secondAdmin, ['status' => Agent::STATUS_ONLINE, 'sort' => 5]);
+
+        $res = $this->postJson(self::VISITOR_API . '/session', ['agent_id' => $secondAgent->id]);
+        $res->assertJsonPath('data.conversation.status', Conversation::STATUS_SERVING);
+        $res->assertJsonPath('data.conversation.agent_admin_id', $secondAdmin->id);
+        $this->assertSame(1, (int) $secondAgent->fresh()->total_sessions);
+
+        // 指定的坐席离线时回退到自动分配，仍分给在线的第一个坐席
+        $offlineAdmin = $this->createAdmin();
+        $offlineAgent = $this->createAgent($offlineAdmin, ['status' => Agent::STATUS_OFFLINE, 'sort' => 0]);
+        $fallback = $this->postJson(self::VISITOR_API . '/session', ['agent_id' => $offlineAgent->id]);
+        $fallback->assertJsonPath('data.conversation.status', Conversation::STATUS_SERVING);
+        $fallback->assertJsonPath('data.conversation.agent_admin_id', $firstAdmin->id);
+    }
+
     public function test_open_session_links_logged_in_user(): void
     {
         $user = \App\Models\User::create([
@@ -307,8 +328,11 @@ class VisitorApiTest extends KefuTestCase
         $res->assertSee('/api/home/kefu', false);
         $res->assertSee('在线客服');
 
-        $embed = $this->get('/kefu?embed=1&channel=widget');
+        $embed = $this->get('/kefu?embed=1&channel=widget&agent_id=7');
         $embed->assertOk();
         $embed->assertSee('is-embed', false);
+        $this->assertMatchesRegularExpression('/agentId:\s*7/', (string) $embed->getContent());
+        // 回归：elRatingDone 必须已声明，避免会话创建成功后抛 ReferenceError 被误报为「会话创建失败」
+        $embed->assertSee("var elRatingDone = \$('kefuRatingDone');", false);
     }
 }
