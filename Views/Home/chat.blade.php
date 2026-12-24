@@ -9,17 +9,17 @@
     <style>
         :root {
             --kefu-primary: {{ $color }};
-            --kefu-bg: whitesmoke;
-            --kefu-text: #333;
-            --kefu-muted: #5f5f5f;
-            --kefu-border: #e6e6e6;
+            --kefu-bg: #f5f6f8;
+            --kefu-text: #1f2937;
+            --kefu-muted: #9ca3af;
+            --kefu-border: #e5e7eb;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { height: 100%; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             color: var(--kefu-text);
-            background: var(--kefu-bg);
+            background: #fff;
             -webkit-font-smoothing: antialiased;
         }
         .kefu-page {
@@ -28,7 +28,7 @@
             align-items: center;
             justify-content: center;
             padding: 24px 12px;
-            background: linear-gradient(160deg, whitesmoke 0%, whitesmoke 55%, whitesmoke 100%);
+            background: var(--kefu-bg);
         }
         .kefu-app {
             width: 100%;
@@ -37,8 +37,8 @@
             max-height: 760px;
             min-height: 420px;
             background: #fff;
-            border-radius: 18px;
-            box-shadow: 0 18px 50px rgba(31, 41, 55, .14);
+            border-radius: 8px;
+            box-shadow: 0 18px 60px rgba(31, 41, 55, .16);
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -48,47 +48,51 @@
         body.is-embed .kefu-page { padding: 0; background: #fff; }
         body.is-embed .kefu-app { max-width: none; max-height: none; border-radius: 0; box-shadow: none; }
 
-        /* 顶部 */
+        /* 顶部（与 Cmsprohome 首页弹出层在线客服一致的白色头部） */
         .kefu-header {
             flex: none;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 14px 16px;
-            color: #fff;
-            background: var(--kefu-primary);
+            height: 58px;
+            padding: 0 16px;
+            color: var(--kefu-text);
+            background: #fff;
+            border-bottom: 1px solid #eef1f6;
         }
         .kefu-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
         .kefu-avatar {
-            width: 40px; height: 40px; border-radius: 50%;
-            background: rgba(255, 255, 255, .22);
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff; font-size: 18px;
             display: flex; align-items: center; justify-content: center;
             overflow: hidden; flex: none;
         }
         .kefu-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .kefu-brand-text { min-width: 0; }
-        .kefu-title { font-size: 16px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .kefu-status { font-size: 12px; opacity: .85; margin-top: 2px; }
-        .kefu-header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+        .kefu-title { font-size: 15px; font-weight: 600; color: var(--kefu-text); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kefu-status { font-size: 12px; color: var(--kefu-muted); line-height: 1.4; margin-top: 2px; }
+        .kefu-header-actions { display: flex; align-items: center; gap: 4px; flex: none; }
         .kefu-header-btn {
-            border: 1px solid rgba(255, 255, 255, .45);
-            background: rgba(255, 255, 255, .12);
-            color: #fff;
-            font-size: 13px;
+            border: 1px solid var(--kefu-border);
+            background: #fff;
+            color: #4b5563;
+            font-size: 12.5px;
             line-height: 1;
             min-height: 44px;
-            padding: 0 14px;
+            padding: 0 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border-radius: 999px;
             cursor: pointer;
-            transition: background .15s ease;
+            transition: border-color .15s ease, color .15s ease, background .15s ease;
         }
-        .kefu-header-btn:hover { background: rgba(255, 255, 255, .26); }
-        .kefu-header-btn:active { background: rgba(255, 255, 255, .32); }
-        .kefu-header-btn.icon { padding: 0; font-size: 18px; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        .kefu-header-btn:hover { border-color: #1e9fff; color: #1e9fff; background: #f5faff; }
+        .kefu-header-btn:active { background: #eaf6ff; }
+        .kefu-header-btn.icon { padding: 0; font-size: 22px; border: 0; border-radius: 50%; width: 44px; height: 44px; color: var(--kefu-muted); background: transparent; }
+        .kefu-header-btn.icon:hover { background: #f3f4f6; color: #4b5563; }
 
         /* 提示条 */
         .kefu-notice {
@@ -102,82 +106,75 @@
             line-height: 1.5;
         }
 
-        /* 消息区 */
+        /* 消息区（与 Cmsprohome 弹出层一致：浅灰底、无头像、白色/主色气泡） */
         .kefu-messages {
             flex: 1 1 auto;
             overflow-y: auto;
-            padding: 16px 14px 10px;
+            padding: 14px 16px;
             display: flex;
             flex-direction: column;
             gap: 12px;
+            background: var(--kefu-bg);
             scroll-behavior: smooth;
         }
-        .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
-        .msg-row.is-visitor { align-self: flex-end; flex-direction: row-reverse; }
+        .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; align-self: flex-start; }
+        .msg-row.is-visitor { align-self: flex-end; flex-direction: row-reverse; align-items: flex-end; }
         .msg-row.is-staff { align-self: flex-start; }
-        .msg-badge {
-            width: 30px; height: 30px; border-radius: 50%; flex: none;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 12px; color: #fff; background: #5f5f5f; overflow: hidden;
-        }
+        .msg-badge { display: none; }
         .msg-badge.is-agent { background: var(--kefu-primary); }
         .msg-badge.is-robot { background: #16b777; }
         .msg-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .msg-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .msg-body { min-width: 0; max-width: 82%; display: flex; flex-direction: column; align-items: flex-start; }
         .msg-row.is-visitor .msg-body { align-items: flex-end; }
-        .msg-meta { font-size: 11px; color: var(--kefu-muted); padding: 0 2px; white-space: nowrap; }
+        .msg-meta { font-size: 12px; color: var(--kefu-muted); margin-bottom: 4px; line-height: 1.4; white-space: nowrap; }
         .msg-bubble {
-            padding: 9px 12px;
-            border-radius: 12px;
+            padding: 8px 12px;
+            border-radius: 6px;
             font-size: 14px;
-            line-height: 1.6;
+            line-height: 1.65;
             white-space: pre-wrap;
             word-break: break-word;
             background: #fff;
-            border: 1px solid var(--kefu-border);
-            border-top-left-radius: 4px;
+            color: var(--kefu-text);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
         }
         .msg-row.is-visitor .msg-bubble {
             color: #fff;
             background: var(--kefu-primary);
-            border-color: var(--kefu-primary);
-            border-top-left-radius: 12px;
-            border-top-right-radius: 4px;
+            box-shadow: none;
         }
         .msg-row.is-system { align-self: center; max-width: 92%; }
         .msg-system {
             font-size: 12px;
-            color: #5f5f5f;
-            background: rgba(148, 163, 184, .14);
+            color: #6b7280;
+            background: #eef1f6;
             border-radius: 999px;
             padding: 3px 12px;
             line-height: 1.5;
             text-align: center;
+            word-break: break-word;
         }
         .msg-sources {
-            margin-top: 4px;
-            border: 1px dashed #e6e6e6;
-            border-radius: 10px;
-            padding: 6px 10px;
+            margin-top: 5px;
+            padding: 0;
             font-size: 12px;
-            color: #5f5f5f;
-            background: whitesmoke;
+            color: var(--kefu-muted);
+            background: transparent;
         }
-        .msg-sources summary { cursor: pointer; color: #5f5f5f; }
+        .msg-sources summary { cursor: pointer; color: var(--kefu-muted); }
         .msg-sources li { margin-top: 3px; word-break: break-word; }
         .msg-sources ol { margin: 6px 0 0; padding-left: 18px; }
 
-        /* 评价卡 */
+        /* 评价卡（与弹出层一致的白色底栏样式） */
         .kefu-rating {
             display: none;
             flex: none;
-            margin: 0 14px 10px;
-            border: 1px solid var(--kefu-border);
-            border-radius: 14px;
-            padding: 12px 14px;
-            background: whitesmoke;
+            margin: 0;
+            border-top: 1px solid #eef1f6;
+            padding: 12px 14px 14px;
+            background: #fff;
         }
-        .kefu-rating-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .kefu-rating-title { font-size: 13px; font-weight: 600; color: var(--kefu-text); margin-bottom: 8px; text-align: center; }
         .kefu-stars { display: flex; gap: 8px; margin-bottom: 8px; }
         .kefu-star {
             border: none; background: none; cursor: pointer; padding: 0;
@@ -203,54 +200,60 @@
         .kefu-btn:disabled { opacity: .5; cursor: not-allowed; }
         .kefu-rating-done { display: none; font-size: 13px; color: #16b777; }
 
-        /* 输入区 */
+        /* 输入区（与 Cmsprohome 弹出层一致：固定 66px 高度、发送按钮；多行超过高度后才出现滚动条） */
         .kefu-footer {
             flex: none;
             display: flex;
             align-items: flex-end;
-            gap: 8px;
-            padding: 10px 12px 12px;
-            border-top: 1px solid var(--kefu-border);
+            gap: 10px;
+            padding: 10px 14px 12px;
+            border-top: 1px solid #eef1f6;
             background: #fff;
         }
         .kefu-footer textarea {
             flex: 1 1 auto;
             resize: none;
-            height: 46px;
-            max-height: 110px;
+            height: 66px;
+            min-height: 66px;
+            max-height: 66px;
+            overflow-y: auto;
             border: 1px solid var(--kefu-border);
-            border-radius: 10px;
-            padding: 11px 12px;
+            border-radius: 6px;
+            padding: 8px 10px;
             font-size: 16px;
             line-height: 1.5;
             font-family: inherit;
+            color: var(--kefu-text);
             outline: none;
-            background: whitesmoke;
-            transition: border-color .15s ease, background .15s ease;
+            background: #fff;
+            transition: border-color .15s ease, box-shadow .15s ease;
         }
-        .kefu-footer textarea:focus { border-color: var(--kefu-primary); background: #fff; }
+        .kefu-footer textarea:focus { border-color: #1e9fff; box-shadow: 0 0 0 2px rgba(30, 159, 255, .12); }
         .kefu-footer textarea:disabled { opacity: .6; }
         .kefu-send {
             flex: none;
-            width: 46px; height: 46px;
-            border: none; border-radius: 10px;
+            min-width: 76px; height: 44px;
+            padding: 0 16px;
+            border: none; border-radius: 4px;
             background: var(--kefu-primary); color: #fff;
-            font-size: 18px;
+            font-size: 14px; font-weight: 500;
             cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
             transition: opacity .15s ease;
         }
-        .kefu-send:active { opacity: .85; }
-        .kefu-send:disabled { opacity: .45; cursor: not-allowed; }
+        .kefu-send i { font-size: 13px; }
+        .kefu-send:hover { opacity: .88; }
+        .kefu-send:active { opacity: .8; }
+        .kefu-send:disabled { opacity: .5; cursor: not-allowed; }
         .kefu-reopen { flex: 1; text-align: center; }
 
         /* 已关闭 / 停用 占位 */
-        .kefu-closed-tip { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--kefu-muted); font-size: 13px; padding: 20px; text-align: center; }
+        .kefu-closed-tip { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: #6b7280; font-size: 13px; padding: 20px; text-align: center; background: #fff; border-top: 1px solid #eef1f6; }
         .kefu-closed-tip .kefu-btn { padding: 8px 22px; }
 
         /* 轻提示 */
         .kefu-toast {
-            position: absolute; left: 50%; bottom: 84px; transform: translate(-50%, 8px);
+            position: absolute; left: 50%; bottom: 108px; transform: translate(-50%, 8px);
             background: rgba(17, 24, 39, .88); color: #fff; font-size: 13px;
             padding: 7px 14px; border-radius: 999px; opacity: 0; pointer-events: none;
             transition: opacity .18s ease, transform .18s ease; white-space: nowrap; z-index: 20; max-width: 86%;
@@ -334,9 +337,9 @@
         </section>
 
         <footer class="kefu-footer" id="kefuFooter">
-            <textarea id="kefuInput" rows="1" placeholder="请输入您想咨询的问题…" aria-label="输入消息"></textarea>
+            <textarea id="kefuInput" rows="2" placeholder="请输入您的问题，按 Enter 发送，Shift+Enter 换行" aria-label="输入消息"></textarea>
             <button type="button" class="kefu-send" id="kefuSend" title="发送" aria-label="发送">
-                <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                <i class="fa fa-paper-plane" aria-hidden="true"></i><span>发送</span>
             </button>
         </footer>
 
@@ -747,11 +750,6 @@
     }
 
     // ── 发送 ──────────────────────────────────────────────
-    function autoGrow() {
-        elInput.style.height = '46px';
-        elInput.style.height = Math.min(110, elInput.scrollHeight) + 'px';
-    }
-
     function send() {
         if (state.sending || !state.conversation || state.conversation.status === 'closed') { return; }
         var text = elInput.value.trim();
@@ -774,7 +772,6 @@
             }
             var d = res.data || {};
             elInput.value = '';
-            autoGrow();
             if (d.message) { pushMessage(d.message, true); }
             applyConversation(d.conversation, state.queuePosition, true);
             scrollToBottom(true);
@@ -879,7 +876,6 @@
 
     // ── 绑定 ──────────────────────────────────────────────
     elSend.addEventListener('click', send);
-    elInput.addEventListener('input', autoGrow);
     elInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault();

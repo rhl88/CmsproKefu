@@ -140,6 +140,10 @@ class AcceptanceFixTest extends KefuTestCase
         $this->assertStringContainsString('kefuConfirm', $html);
         $this->assertStringContainsString('prefers-reduced-motion', $html);
         $this->assertStringContainsString('-webkit-tap-highlight-color', $html);
+        // 输入区与 Cmsprohome 弹出层客服一致：固定高度、不再用 autoGrow 导致初始即出现滚动条
+        $this->assertStringNotContainsString('autoGrow', $html);
+        $this->assertStringContainsString('height: 66px', $html);
+        $this->assertStringContainsString('按 Enter 发送，Shift+Enter 换行', $html);
 
         $widget = (string) $this->get('/kefu/widget.js')->assertOk()->getContent();
         $this->assertStringNotContainsString('<svg', $widget);
