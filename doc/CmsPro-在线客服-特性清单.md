@@ -182,7 +182,7 @@ closed（已结束）：访客再次发起会话将创建新会话
 | # | 特性 | 说明 | 实现位置 |
 |---|------|------|---------|
 | 61 | 测试基类 | `KefuTestCase`：注册 ServiceProvider、执行 5 个迁移、清缓存；提供管理员/权限/坐席/会话/配置构造方法 | `Tests/KefuTestCase.php` |
-| 62 | 特性测试 | 7 个测试类 63 个用例 606 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest`、`AcceptanceFixTest`（验收整改回归）、`SettingsCodeAndCorsTest`（设置页底部栏/客服代码/头像上传/主题色/跨域） | `Tests/Feature/` |
+| 62 | 特性测试 | 7 个测试类 63 个用例 609 个断言，全部通过：`VisitorApiTest`、`WorkbenchTest`、`AdminManageTest`、`RobotTest`、`RealtimeServiceTest`、`AcceptanceFixTest`（验收整改回归）、`SettingsCodeAndCorsTest`（设置页底部栏/客服代码/头像上传/主题色/跨域） | `Tests/Feature/` |
 | 63 | Go 拓展测试 | `hub_test.go`：票据校验、频道校验、订阅广播等单元测试（`go test ./...` 通过） | `ext-src/kefusignal/hub_test.go` |
 | 64 | 应用 README | 应用根目录 `README.md`：官方地址、简介、目录结构、文档索引与测试命令 | `README.md` |
 

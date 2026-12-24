@@ -100,7 +100,10 @@ class AcceptanceFixTest extends KefuTestCase
 
         $agents = (string) $this->get('/admin/cmspro/kefu/agents')->getContent();
         $this->assertStringContainsString('skin: false', $agents);
-        $this->assertStringContainsString('lay-ignore', $agents);
+        $this->assertStringNotContainsString('lay-ignore', $agents);
+        $this->assertStringContainsString('lay-search', $agents);
+        $this->assertStringContainsString('>工作人员</label>', $agents);
+        $this->assertStringNotContainsString('>管理员</label>', $agents);
         $this->assertStringContainsString('data-permission="cmspro.kefu.agent"', $agents);
 
         $stats = (string) $this->get('/admin/cmspro/kefu/stats')->getContent();

@@ -161,37 +161,40 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
 
     function openForm(row) {
         var isEdit = !!row;
+        var curStatus = isEdit ? (row.status || 'offline') : 'offline';
+        var statusOpts = '';
+        [['online', '在线'], ['busy', '忙碌'], ['offline', '离线']].forEach(function (s) {
+            statusOpts += '<option value="' + s[0] + '"' + (curStatus === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+        });
+
         var adminField = '';
         if (isEdit) {
-            adminField = '<div class="layui-form-item"><label class="layui-form-label">管理员</label>'
-                + '<div class="layui-input-block"><input type="text" class="layui-input" value="' + esc(row.admin_name + '（' + row.admin_username + '）') + '" disabled></div></div>';
+            // 编辑时工作人员不允许变更：仍用 Layui 下拉渲染，置为禁用只读展示
+            adminField = '<div class="layui-form-item"><label class="layui-form-label">工作人员</label>'
+                + '<div class="layui-input-block"><select name="admin_id" lay-search disabled>'
+                + '<option value="' + row.admin_id + '" selected>' + esc(row.admin_name + '（' + row.admin_username + '）') + '</option>'
+                + '</select></div></div>';
         } else {
             if (!ADMIN_OPTIONS.length) {
-                layer.msg('暂无可用管理员，请先在「用户管理」中创建管理员账号', { icon: 3 });
+                layer.msg('暂无可用工作人员，请先在「用户管理」中创建账号', { icon: 3 });
                 return;
             }
-            var opts = '<option value="">请选择管理员</option>';
+            var opts = '<option value="">请选择工作人员（可输入搜索）</option>';
             ADMIN_OPTIONS.forEach(function (a) {
                 opts += '<option value="' + a.id + '">' + esc(a.label) + '</option>';
             });
-            adminField = '<div class="layui-form-item"><label class="layui-form-label">管理员</label>'
-                + '<div class="layui-input-block"><select name="admin_id" lay-verify="required" lay-ignore>' + opts + '</select></div></div>';
+            adminField = '<div class="layui-form-item"><label class="layui-form-label">工作人员</label>'
+                + '<div class="layui-input-block"><select name="admin_id" lay-search lay-verify="required">' + opts + '</select></div></div>';
         }
-
-        var statusOpts = '';
-        [['online', '在线'], ['busy', '忙碌'], ['offline', '离线']].forEach(function (s) {
-            var cur = isEdit ? (row.status || 'offline') : 'offline';
-            statusOpts += '<option value="' + s[0] + '"' + (cur === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
-        });
 
         var html = '<div style="padding:18px 24px 0;"><form class="layui-form" lay-filter="agentForm">'
             + adminField
             + '<div class="layui-form-item"><label class="layui-form-label">客服昵称</label>'
-            + '<div class="layui-input-block"><input type="text" name="nickname" maxlength="50" class="layui-input" placeholder="留空则使用管理员名称" value="' + (isEdit ? esc(row.nickname) : '') + '"></div></div>'
+            + '<div class="layui-input-block"><input type="text" name="nickname" maxlength="50" class="layui-input" placeholder="留空则使用工作人员名称" value="' + (isEdit ? esc(row.nickname) : '') + '"></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">接待上限</label>'
             + '<div class="layui-input-block"><input type="number" name="max_sessions" min="1" max="50" class="layui-input" style="width:160px;" value="' + (isEdit ? row.max_sessions : 5) + '"></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">初始状态</label>'
-            + '<div class="layui-input-block"><select name="status" lay-ignore>' + statusOpts + '</select></div></div>'
+            + '<div class="layui-input-block"><select name="status" lay-search>' + statusOpts + '</select></div></div>'
             + '<div class="layui-form-item"><label class="layui-form-label">排序</label>'
             + '<div class="layui-input-block"><input type="number" name="sort" min="0" max="9999" class="layui-input" style="width:160px;" value="' + (isEdit ? row.sort : 0) + '"></div></div>'
             + '</form></div>';
@@ -221,7 +224,7 @@ layui.use(['table', 'form', 'layer', 'jquery'], function () {
                 };
                 if (!isEdit) {
                     payload.admin_id = parseInt(getVal('admin_id'), 10) || 0;
-                    if (!payload.admin_id) { layer.msg('请选择管理员', { icon: 2 }); return; }
+                    if (!payload.admin_id) { layer.msg('请选择工作人员', { icon: 2 }); return; }
                 }
                 layer.load(2);
                 $.ajax({
