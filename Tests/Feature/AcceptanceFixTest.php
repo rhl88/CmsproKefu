@@ -144,6 +144,8 @@ class AcceptanceFixTest extends KefuTestCase
         $this->assertStringNotContainsString('autoGrow', $html);
         $this->assertStringContainsString('height: 66px', $html);
         $this->assertStringContainsString('按 Enter 发送，Shift+Enter 换行', $html);
+        // 消息行占满宽度，访客气泡按内容自适应（最多 82%），短消息不再被挤压换行
+        $this->assertStringContainsString('.msg-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 100%;', $html);
 
         $widget = (string) $this->get('/kefu/widget.js')->assertOk()->getContent();
         $this->assertStringNotContainsString('<svg', $widget);

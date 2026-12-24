@@ -334,5 +334,7 @@ class VisitorApiTest extends KefuTestCase
         $this->assertMatchesRegularExpression('/agentId:\s*7/', (string) $embed->getContent());
         // 回归：elRatingDone 必须已声明，避免会话创建成功后抛 ReferenceError 被误报为「会话创建失败」
         $embed->assertSee("var elRatingDone = \$('kefuRatingDone');", false);
+        // 回归：时间格式化捕获组索引正确（m[1]=月 m[2]=日 m[3]=时 m[4]=分），避免出现 24-09 22:undefined
+        $embed->assertSee("return m[1] + '-' + m[2] + ' ' + m[3] + ':' + m[4];", false);
     }
 }

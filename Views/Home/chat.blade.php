@@ -117,7 +117,7 @@
             background: var(--kefu-bg);
             scroll-behavior: smooth;
         }
-        .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; align-self: flex-start; }
+        .msg-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 100%; align-self: flex-start; }
         .msg-row.is-visitor { align-self: flex-end; flex-direction: row-reverse; align-items: flex-end; }
         .msg-row.is-staff { align-self: flex-start; }
         .msg-badge { display: none; }
@@ -143,7 +143,7 @@
             background: var(--kefu-primary);
             box-shadow: none;
         }
-        .msg-row.is-system { align-self: center; max-width: 92%; }
+        .msg-row.is-system { align-self: center; justify-content: center; max-width: 92%; }
         .msg-system {
             font-size: 12px;
             color: #6b7280;
@@ -451,7 +451,7 @@
         if (!str) { return ''; }
         var m = /^\d{4}-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/.exec(str);
         if (!m) { return str; }
-        return m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+        return m[1] + '-' + m[2] + ' ' + m[3] + ':' + m[4];
     }
     function scrollToBottom(force) {
         var nearBottom = elMessages.scrollHeight - elMessages.scrollTop - elMessages.clientHeight < 140;
