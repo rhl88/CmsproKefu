@@ -2,9 +2,11 @@
 
 namespace App\Apps\CmsproKefu\Controllers\Admin;
 
+use App\Apps\CmsproKefu\Models\Agent;
 use App\Apps\CmsproKefu\Services\ConfigService;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Models\AdminUser;
 use App\Models\ConfigGroup;
 use App\Models\ConfigItem;
 use Illuminate\Http\Request;
@@ -115,8 +117,37 @@ class SettingController extends Controller
             ];
         }
 
+        // 「客服代码」Tab 的客服列表代码：可选坐席列表（仅公开展示字段）
+        $agentRows = Agent::orderBy('sort')->orderBy('id')->get();
+        $adminMap = AdminUser::whereIn('id', $agentRows->pluck('admin_id')->all())
+            ->get(['id', 'name', 'username', 'avatar'])
+            ->keyBy('id');
+        $agents = $agentRows->map(function (Agent $agent) use ($adminMap) {
+            $admin = $adminMap->get((int) $agent->admin_id);
+            $nickname = trim((string) $agent->nickname);
+            if ($nickname === '' && $admin) {
+                $nickname = (string) ($admin->name ?: $admin->username);
+            }
+            $avatar = trim((string) $agent->avatar);
+            if ($avatar === '' && $admin) {
+                $avatar = (string) ($admin->avatar ?? '');
+            }
+            $status = array_key_exists((string) $agent->status, Agent::STATUS_LABELS)
+                ? (string) $agent->status
+                : Agent::STATUS_OFFLINE;
+
+            return [
+                'id' => (int) $agent->id,
+                'nickname' => $nickname !== '' ? $nickname : '客服',
+                'avatar' => $avatar,
+                'status' => $status,
+                'status_label' => Agent::STATUS_LABELS[$status],
+            ];
+        })->values()->all();
+
         return ApiResponse::success([
             'groups' => $out,
+            'agents' => $agents,
             'availability' => [
                 'localservice' => class_exists(\App\Apps\CmsproLocalservice\Services\ExtensionRuntimeService::class),
                 'knowledge' => function_exists('cmspro_knowledge_search'),

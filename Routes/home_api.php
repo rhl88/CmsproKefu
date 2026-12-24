@@ -32,6 +32,11 @@ Route::middleware([ForceJsonResponse::class, AllowKefuCors::class])->group(funct
         ->withoutMiddleware(ValidateCsrfToken::class)
         ->middleware('throttle:120,1');
 
+    // 客服列表公开数据（外部站点客服列表脚本轮询在线状态）
+    Route::get('/agents', [KefuApiController::class, 'agents'])
+        ->withoutMiddleware(ValidateCsrfToken::class)
+        ->middleware('throttle:240,1');
+
     // 创建或恢复会话
     Route::post('/session', [KefuApiController::class, 'openSession'])
         ->withoutMiddleware(ValidateCsrfToken::class)

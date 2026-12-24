@@ -148,6 +148,150 @@ JS;
     }
 
     /**
+     * 客服列表脚本 /kefu/agents.js?ids=1,2
+     *
+     * 按 URL 中的 ids 拉取 /api/home/kefu/agents，在脚本所在位置渲染所选客服卡片，
+     * 展示头像、昵称与在线状态（在线/忙碌/离线），每 20 秒刷新一次状态。
+     */
+    public function agentListScript(Request $request)
+    {
+        $baseUrl = $request->getSchemeAndHttpHost();
+
+        $raw = trim((string) $request->query('ids', ''));
+        $ids = [];
+        if ($raw !== '' && preg_match('/^\d+(,\s*\d+)*$/', $raw)) {
+            foreach (explode(',', $raw) as $part) {
+                $id = (int) trim($part);
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+            $ids = array_slice(array_values(array_unique($ids)), 0, 50);
+        }
+        $idsText = implode(',', $ids);
+
+        $js = <<<'JS'
+(function () {
+  'use strict';
+  var script = document.currentScript;
+  if (!script) {
+    var scripts = document.getElementsByTagName('script');
+    for (var i = scripts.length - 1; i >= 0; i--) {
+      if (scripts[i].src && scripts[i].src.indexOf('/kefu/agents.js') !== -1) { script = scripts[i]; break; }
+    }
+  }
+  var BASE = __BASE__;
+  var IDS = __IDS__;
+  if (!IDS) { return; }
+
+  var STATUS_META = {
+    online: { label: '在线', color: '#16b777' },
+    busy: { label: '忙碌', color: '#ffb800' },
+    offline: { label: '离线', color: '#9ca3af' }
+  };
+  var apiUrl = BASE + '/api/home/kefu/agents?ids=' + encodeURIComponent(IDS);
+
+  var box = document.createElement('div');
+  box.className = 'cmspro-kefu-agents';
+  box.setAttribute('data-kefu-agents', IDS);
+  box.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;';
+
+  function mount() {
+    if (box.parentNode) { return; }
+    if (script && script.parentNode) {
+      script.parentNode.insertBefore(box, script);
+    } else if (document.body) {
+      document.body.appendChild(box);
+    }
+  }
+  if (document.readyState !== 'loading') { mount(); }
+  else { document.addEventListener('DOMContentLoaded', mount); }
+
+  function render(list) {
+    while (box.firstChild) { box.removeChild(box.firstChild); }
+    if (!list || !list.length) { return; }
+    list.forEach(function (a) {
+      var meta = STATUS_META[a.status] || STATUS_META.offline;
+      var initial = String(a.nickname || '客').trim().charAt(0) || '客';
+
+      var card = document.createElement('div');
+      card.className = 'cmspro-kefu-agent';
+      card.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:170px;padding:10px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 2px 8px rgba(15,23,42,.05);box-sizing:border-box;';
+
+      var avatar = document.createElement('span');
+      avatar.style.cssText = 'width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#eef4ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;';
+      if (a.avatar) {
+        var img = document.createElement('img');
+        img.alt = '';
+        img.src = a.avatar;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+        img.onerror = function () {
+          if (img.parentNode) { img.parentNode.removeChild(img); }
+          avatar.textContent = initial;
+        };
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = initial;
+      }
+
+      var info = document.createElement('span');
+      info.style.cssText = 'display:flex;flex-direction:column;gap:3px;min-width:0;';
+
+      var name = document.createElement('span');
+      name.className = 'cmspro-kefu-agent-name';
+      name.textContent = a.nickname || '客服';
+      name.style.cssText = 'font-size:14px;font-weight:600;color:#1f2937;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;';
+
+      var state = document.createElement('span');
+      state.className = 'cmspro-kefu-agent-status';
+      state.setAttribute('data-status', a.status || 'offline');
+      state.style.cssText = 'display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.4;color:#6b7280;';
+
+      var dot = document.createElement('i');
+      dot.style.cssText = 'width:8px;height:8px;border-radius:50%;flex-shrink:0;background:' + meta.color + ';';
+      var label = document.createElement('span');
+      label.textContent = a.status_label || meta.label;
+
+      state.appendChild(dot);
+      state.appendChild(label);
+      info.appendChild(name);
+      info.appendChild(state);
+      card.appendChild(avatar);
+      card.appendChild(info);
+      box.appendChild(card);
+    });
+  }
+
+  function load() {
+    if (document.hidden) { return; }
+    fetch(apiUrl, { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (res) {
+        if (res && Number(res.code) === 0 && res.data) { render(res.data.agents || []); }
+      })
+      .catch(function () {});
+  }
+
+  function start() {
+    mount();
+    load();
+    setInterval(load, 20000);
+  }
+  if (document.readyState !== 'loading') { start(); }
+  else { document.addEventListener('DOMContentLoaded', start); }
+})();
+JS;
+
+        $js = str_replace('__BASE__', json_encode(rtrim($baseUrl, '/')), $js);
+        $js = str_replace('__IDS__', json_encode($idsText), $js);
+
+        return response($js, 200, [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
+    }
+
+    /**
      * 主题色安全处理：非法值回退默认蓝
      */
     protected function safeColor(string $color): string

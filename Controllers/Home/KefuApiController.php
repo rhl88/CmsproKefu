@@ -2,6 +2,7 @@
 
 namespace App\Apps\CmsproKefu\Controllers\Home;
 
+use App\Apps\CmsproKefu\Models\Agent;
 use App\Apps\CmsproKefu\Models\Conversation;
 use App\Apps\CmsproKefu\Services\ConfigService;
 use App\Apps\CmsproKefu\Services\ConversationService;
@@ -11,6 +12,7 @@ use App\Apps\CmsproKefu\Services\RobotService;
 use App\Apps\CmsproKefu\Services\VisitorTokenService;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Models\AdminUser;
 use Illuminate\Http\Request;
 
 /**
@@ -62,6 +64,96 @@ class KefuApiController extends Controller
                 'path' => $this->realtime->ssePublicPath(),
             ],
         ]);
+    }
+
+    /**
+     * 客服列表公开数据（外部站点「客服列表代码」脚本轮询展示在线状态）
+     *
+     * 仅返回指定坐席的公开信息（昵称 / 头像 / 状态），不暴露管理员账号等后台字段。
+     * 在线客服总开关关闭时统一按离线展示，避免外部站点显示误导性的在线状态。
+     */
+    public function agents(Request $request)
+    {
+        $raw = trim((string) $request->input('ids', ''));
+        $ids = [];
+        if ($raw !== '' && preg_match('/^\d+(,\s*\d+)*$/', $raw)) {
+            foreach (explode(',', $raw) as $part) {
+                $id = (int) trim($part);
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+            $ids = array_slice(array_values(array_unique($ids)), 0, 50);
+        }
+
+        $enabled = $this->config->isEnabled();
+        $items = [];
+        if ($ids !== []) {
+            $rows = Agent::whereIn('id', $ids)->get()->keyBy('id');
+            $adminMap = AdminUser::whereIn('id', $rows->pluck('admin_id')->all())
+                ->get(['id', 'name', 'username', 'avatar'])
+                ->keyBy('id');
+            $host = $request->getSchemeAndHttpHost();
+
+            foreach ($ids as $id) {
+                /** @var Agent|null $agent */
+                $agent = $rows->get($id);
+                if (! $agent) {
+                    continue;
+                }
+                $admin = $adminMap->get((int) $agent->admin_id);
+                $nickname = trim((string) $agent->nickname);
+                if ($nickname === '' && $admin) {
+                    $nickname = (string) ($admin->name ?: $admin->username);
+                }
+                if ($nickname === '') {
+                    $nickname = '客服';
+                }
+
+                $avatar = trim((string) $agent->avatar);
+                if ($avatar === '' && $admin) {
+                    $avatar = (string) ($admin->avatar ?? '');
+                }
+                $avatar = $this->absoluteUrl($avatar, $host);
+
+                $status = $enabled ? (string) $agent->status : Agent::STATUS_OFFLINE;
+                if (! array_key_exists($status, Agent::STATUS_LABELS)) {
+                    $status = Agent::STATUS_OFFLINE;
+                }
+
+                $items[] = [
+                    'id' => (int) $agent->id,
+                    'nickname' => $nickname,
+                    'avatar' => $avatar,
+                    'status' => $status,
+                    'status_label' => Agent::STATUS_LABELS[$status],
+                ];
+            }
+        }
+
+        return ApiResponse::success([
+            'enabled' => $enabled,
+            'agents' => $items,
+        ]);
+    }
+
+    /**
+     * 相对路径转绝对地址，供外部站点加载头像
+     */
+    private function absoluteUrl(string $url, string $host): string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return '';
+        }
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+        if (str_starts_with($url, '//')) {
+            return parse_url($host, PHP_URL_SCHEME) . ':' . $url;
+        }
+
+        return $host . '/' . ltrim($url, '/');
     }
 
     /**

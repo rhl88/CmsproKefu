@@ -47,6 +47,7 @@
         /* 客服代码生成 */
         .code-block { margin: 14px 0 20px; }
         .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .code-actions { display: flex; align-items: center; gap: 8px; }
         .code-title { font-size: 14px; font-weight: 600; color: #333; }
         .code-desc { font-size: 13px; color: #5f5f5f; line-height: 1.7; margin: 0 0 10px; }
         .code-box {
@@ -58,6 +59,34 @@
         .code-row .code-size { width: 96px; height: 32px; line-height: 32px; padding: 0 8px; font-size: 13px; }
         .code-row .code-gap { margin-left: 10px; }
         .code-note { font-size: 12.5px; color: #5f5f5f; line-height: 1.7; padding: 10px 12px; background: #fff; border: 1px dashed #e6e6e6; border-radius: 6px; }
+        .code-empty { font-size: 13px; color: #5f5f5f; padding: 14px; border: 1px dashed #e6e6e6; border-radius: 6px; margin-bottom: 12px; }
+        /* 客服列表代码：选择客服 */
+        .agent-picker-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #5f5f5f; margin: 0 0 8px; }
+        .agent-picked-count { color: #1e9fff; }
+        .agent-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .agent-pick-btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff;
+            border: 1px solid #e6e6e6; border-radius: 8px; cursor: pointer; color: #333; font-size: 13px;
+            line-height: 1.4; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+        }
+        .agent-pick-btn:hover { border-color: #1e9fff; }
+        .agent-pick-btn.cs-picked { border-color: #1e9fff; background: #f2f8ff; box-shadow: 0 0 0 1px rgba(30, 159, 255, .15); }
+        .agent-pick-avatar {
+            width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+            background: #eef4ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 600;
+        }
+        .agent-pick-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+        .agent-pick-name { font-weight: 600; color: #1f2937; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .agent-pick-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
+        .agent-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; display: inline-block; }
+        .agent-status-dot.cs-online { background: #16b777; }
+        .agent-status-dot.cs-busy { background: #ffb800; }
+        .agent-status-dot.cs-offline { background: #9ca3af; }
+        /* 代码预览弹层 */
+        .kefu-code-preview-layer > .layui-layer-content { padding: 0 !important; overflow: hidden !important; }
+        .code-preview-wrap { width: 100%; height: 100%; background: #f5f7fb; }
+        .code-preview-frame { width: 100%; height: 100%; border: 0; display: block; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
         }
@@ -91,6 +120,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
     var form = layui.form, layer = layui.layer, $ = layui.jquery;
     var API = '/admin/cmspro/kefu/api';
     var GROUPS = [];
+    var AGENTS = [];
     var AVAIL = {};
     var DIRTY = false;
     var KEFU_BASE = @json(rtrim(url('/'), '/'), JSON_UNESCAPED_SLASHES);
@@ -133,6 +163,7 @@ layui.use(['form', 'layer', 'jquery'], function () {
                     return;
                 }
                 GROUPS = (res.data && res.data.groups) || [];
+                AGENTS = (res.data && res.data.agents) || [];
                 AVAIL = (res.data && res.data.availability) || {};
                 renderSettings();
             },
@@ -144,15 +175,55 @@ layui.use(['form', 'layer', 'jquery'], function () {
     }
 
     // ===== 客服代码生成（外部系统接入）=====
+    function agentPickerHtml() {
+        if (!AGENTS.length) {
+            return '<div class="code-empty">暂无可选客服，请先到「客服坐席」页面添加客服。</div>';
+        }
+        var html = '';
+        AGENTS.forEach(function (a) {
+            var name = String(a.nickname || '客服');
+            var initial = name.trim().charAt(0) || '客';
+            var status = String(a.status || 'offline');
+            var statusLabel = String(a.status_label || '离线');
+            var avatar = a.avatar
+                ? '<img src="' + esc(a.avatar) + '" alt="" class="agent-pick-avatar" onerror="this.style.display=\'none\'">'
+                : '<span class="agent-pick-avatar">' + esc(initial) + '</span>';
+            html += '<button type="button" class="agent-pick-btn cs-picked" data-agent-id="' + esc(a.id) + '" aria-pressed="true">'
+                + avatar
+                + '<span class="agent-pick-info">'
+                + '<span class="agent-pick-name">' + esc(name) + '</span>'
+                + '<span class="agent-pick-status"><i class="agent-status-dot cs-' + esc(status) + '"></i>' + esc(statusLabel) + '</span>'
+                + '</span>'
+                + '</button>';
+        });
+        return html;
+    }
+
     function buildCodeTabHtml() {
         return '<div class="layui-tab-item"><div class="set-card">'
             + '<div class="code-block">'
-            + '<div class="code-head"><span class="code-title">客服按钮代码</span><button type="button" class="layui-btn layui-btn-sm" id="btnCopyWidgetCode">复制代码</button></div>'
+            + '<div class="code-head"><span class="code-title">客服列表代码</span><div class="code-actions">'
+            + '<button type="button" class="layui-btn layui-btn-sm" id="btnCopyAgentsCode">复制代码</button>'
+            + '<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnPreviewAgentsCode">预览</button>'
+            + '</div></div>'
+            + '<p class="code-desc">选择要展示的客服后复制代码，粘贴到外部网站页面需要显示客服列表的位置，即可展示所选客服的头像、昵称与在线状态（在线/忙碌/离线，每 20 秒自动刷新）。</p>'
+            + '<div class="agent-picker-head"><span>选择客服</span><span class="agent-picked-count" id="agentPickedCount"></span></div>'
+            + '<div class="agent-picker" id="agentPicker">' + agentPickerHtml() + '</div>'
+            + '<pre class="code-box" id="agentsCodeBox"></pre>'
+            + '</div>'
+            + '<div class="code-block">'
+            + '<div class="code-head"><span class="code-title">客服按钮代码</span><div class="code-actions">'
+            + '<button type="button" class="layui-btn layui-btn-sm" id="btnCopyWidgetCode">复制代码</button>'
+            + '<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnPreviewWidgetCode">预览</button>'
+            + '</div></div>'
             + '<p class="code-desc">复制后粘贴到外部网站页面 &lt;/body&gt; 前，即可在页面角落显示悬浮客服按钮：位置、主题色、头像取自「挂件设置」，点击按钮弹出客服会话窗口。</p>'
             + '<pre class="code-box" id="widgetCodeBox"></pre>'
             + '</div>'
             + '<div class="code-block">'
-            + '<div class="code-head"><span class="code-title">客服窗口代码</span><button type="button" class="layui-btn layui-btn-sm" id="btnCopyWindowCode">复制代码</button></div>'
+            + '<div class="code-head"><span class="code-title">客服窗口代码</span><div class="code-actions">'
+            + '<button type="button" class="layui-btn layui-btn-sm" id="btnCopyWindowCode">复制代码</button>'
+            + '<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="btnPreviewWindowCode">预览</button>'
+            + '</div></div>'
             + '<p class="code-desc">以 iframe 方式在外部网站页面中嵌入完整的客服对话窗口，适合帮助中心、联系我们等页面；可按需调整窗口宽高后复制代码。</p>'
             + '<div class="code-row">'
             + '<span>窗口宽度</span><input type="number" id="codeWidth" class="layui-input code-size" data-codegen="1" value="380" min="280" max="1200" step="10"><span>px</span>'
@@ -160,8 +231,23 @@ layui.use(['form', 'layer', 'jquery'], function () {
             + '</div>'
             + '<pre class="code-box" id="windowCodeBox"></pre>'
             + '</div>'
-            + '<div class="code-note">使用提示：外部网站需能够访问当前站点地址（建议同为 HTTPS）；如需按站点区分会话来源，客服窗口代码已内置 channel=widget 参数。</div>'
+            + '<div class="code-note">使用提示：外部网站需能够访问当前站点地址（建议同为 HTTPS）；如需按站点区分会话来源，客服窗口代码已内置 channel=widget 参数；客服列表代码仅展示所选客服的公开昵称、头像与在线状态。</div>'
             + '</div></div>';
+    }
+
+    function pickedAgentIds() {
+        var ids = [];
+        $('#agentPicker .agent-pick-btn.cs-picked').each(function () {
+            var id = String($(this).attr('data-agent-id') || '');
+            if (/^\d+$/.test(id)) { ids.push(id); }
+        });
+        return ids;
+    }
+
+    function kefuAgentsCode() {
+        var ids = pickedAgentIds();
+        if (!ids.length) { return '<!-- 请先选择要展示的客服 -->'; }
+        return '<script src="' + KEFU_BASE + '/kefu/agents.js?ids=' + ids.join(',') + '" defer><\/script>';
     }
 
     function kefuWidgetCode() {
@@ -180,6 +266,9 @@ layui.use(['form', 'layer', 'jquery'], function () {
 
     function refreshCodeBox() {
         if (!$('#widgetCodeBox').length) { return; }
+        var pickedCount = pickedAgentIds().length;
+        $('#agentPickedCount').text('已选 ' + pickedCount + ' 人');
+        $('#agentsCodeBox').text(kefuAgentsCode());
         $('#widgetCodeBox').text(kefuWidgetCode());
         $('#windowCodeBox').text(kefuWindowCode());
     }
@@ -206,6 +295,52 @@ layui.use(['form', 'layer', 'jquery'], function () {
         }
     }
 
+    // ===== 客服代码预览（layer 内嵌 iframe 按真实接入方式渲染）=====
+    function codePreviewDoc(bodyHtml) {
+        return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+            + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            + '<style>'
+            + 'html,body{margin:0;padding:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f5f7fb;color:#1f2937;}'
+            + '.demo-page{min-height:100vh;box-sizing:border-box;padding:28px;}'
+            + '.demo-card{max-width:640px;margin:0 auto;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:24px 28px;box-shadow:0 4px 16px rgba(15,23,42,.05);}'
+            + '.demo-title{font-size:18px;font-weight:600;margin:0 0 8px;}'
+            + '.demo-desc{font-size:13px;color:#6b7280;line-height:1.7;margin:0 0 16px;}'
+            + '.demo-note{font-size:13px;color:#6b7280;margin:0 0 12px;}'
+            + '</style></head><body>' + bodyHtml + '</body></html>';
+    }
+
+    function openCodePreview(title, bodyHtml) {
+        layer.open({
+            type: 1,
+            title: title,
+            area: ['85%', '85%'],
+            maxmin: true,
+            shade: [0.5, '#000'],
+            shadeClose: false,
+            skin: 'kefu-code-preview-layer',
+            content: '<div class="code-preview-wrap"><iframe class="code-preview-frame" title="代码预览"></iframe></div>',
+            success: function (layero) {
+                var $content = layero.find('> .layui-layer-content');
+                var titleH = layero.find('.layui-layer-title').outerHeight() || 0;
+                if ($content.length) { $content.height(Math.max(120, layero.height() - titleH)); }
+                var frame = layero.find('.code-preview-frame')[0];
+                if (frame) { frame.srcdoc = codePreviewDoc(bodyHtml); }
+            }
+        });
+    }
+
+    $(document).on('click', '#agentPicker .agent-pick-btn', function () {
+        $(this).toggleClass('cs-picked');
+        $(this).attr('aria-pressed', $(this).hasClass('cs-picked') ? 'true' : 'false');
+        refreshCodeBox();
+    });
+    $(document).on('click', '#btnCopyAgentsCode', function () {
+        if (!pickedAgentIds().length) {
+            layer.msg('请先选择要展示的客服', { icon: 2, time: 1500 });
+            return;
+        }
+        copyCodeText(kefuAgentsCode(), '客服列表代码已复制');
+    });
     $(document).on('click', '#btnCopyWidgetCode', function () {
         copyCodeText(kefuWidgetCode(), '客服按钮代码已复制');
     });
@@ -214,6 +349,31 @@ layui.use(['form', 'layer', 'jquery'], function () {
     });
     $(document).on('input change', '#codeWidth, #codeHeight', function () {
         refreshCodeBox();
+    });
+    $(document).on('click', '#btnPreviewAgentsCode', function () {
+        if (!pickedAgentIds().length) {
+            layer.msg('请先选择要展示的客服', { icon: 2, time: 1500 });
+            return;
+        }
+        var body = '<div class="demo-page">'
+            + '<div class="demo-note">以下为外部网站引入代码后的实际展示效果（客服在线状态每 20 秒自动刷新）：</div>'
+            + kefuAgentsCode()
+            + '</div>';
+        openCodePreview('预览 - 客服列表代码', body);
+    });
+    $(document).on('click', '#btnPreviewWidgetCode', function () {
+        var body = '<div class="demo-page"><div class="demo-card">'
+            + '<h1 class="demo-title">示例外部网站页面</h1>'
+            + '<p class="demo-desc">右下角为「客服按钮代码」的预览效果，点击悬浮按钮即可展开客服会话窗口；按钮位置、主题色、头像取自「挂件设置」。</p>'
+            + '</div></div>'
+            + kefuWidgetCode();
+        openCodePreview('预览 - 客服按钮代码', body);
+    });
+    $(document).on('click', '#btnPreviewWindowCode', function () {
+        var body = '<div class="demo-page" style="display:flex;align-items:flex-start;justify-content:center;">'
+            + kefuWindowCode()
+            + '</div>';
+        openCodePreview('预览 - 客服窗口代码', body);
     });
 
     // ===== 图片类设置项（客服头像）：上传 / 从附件中选择 / 预览 =====

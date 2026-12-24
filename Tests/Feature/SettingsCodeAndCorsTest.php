@@ -31,17 +31,29 @@ class SettingsCodeAndCorsTest extends KefuTestCase
         $this->assertStringContainsString('id="btnSave"', $html);
         $this->assertStringContainsString('id="btnReload"', $html);
 
-        // 「客服代码」Tab：客服按钮代码 + 客服窗口代码
+        // 「客服代码」Tab：客服列表代码 + 客服按钮代码 + 客服窗口代码，均带预览按钮
         $this->assertStringContainsString('客服代码', $html);
         $this->assertStringContainsString('KEFU_BASE', $html);
+        $this->assertStringContainsString('客服列表代码', $html);
+        $this->assertStringContainsString('/kefu/agents.js?ids=', $html);
+        $this->assertStringContainsString('btnCopyAgentsCode', $html);
+        $this->assertStringContainsString('btnPreviewAgentsCode', $html);
         $this->assertStringContainsString('客服按钮代码', $html);
         $this->assertStringContainsString('/kefu/widget.js', $html);
         $this->assertStringContainsString('btnCopyWidgetCode', $html);
+        $this->assertStringContainsString('btnPreviewWidgetCode', $html);
         $this->assertStringContainsString('客服窗口代码', $html);
         $this->assertStringContainsString('embed=1&channel=widget', $html);
         $this->assertStringContainsString('btnCopyWindowCode', $html);
+        $this->assertStringContainsString('btnPreviewWindowCode', $html);
         $this->assertStringContainsString('codeWidth', $html);
         $this->assertStringContainsString('codeHeight', $html);
+        // 代码预览弹层（srcdoc iframe）
+        $this->assertStringContainsString('openCodePreview', $html);
+        $this->assertStringContainsString('code-preview-frame', $html);
+        // 客服选择器
+        $this->assertStringContainsString('agentPicker', $html);
+        $this->assertStringContainsString('agent-pick-btn', $html);
     }
 
     /**
@@ -71,6 +83,84 @@ class SettingsCodeAndCorsTest extends KefuTestCase
         $this->assertStringContainsString('data-color-for', $html);
         $this->assertStringContainsString('data-color-text', $html);
         $this->assertStringContainsString('type="color"', $html);
+    }
+
+    /**
+     * 设置接口返回可选客服列表；公开客服列表接口按 ids 过滤并展示在线状态（关闭总开关统一离线）
+     */
+    public function test_agents_list_api_filters_selected_agents_and_reports_online_status(): void
+    {
+        $this->actingAdminWithAllPermissions();
+
+        $adminOnline = $this->createAdmin('online');
+        $adminBusy = $this->createAdmin('busy');
+        $adminOffline = $this->createAdmin('offline');
+        $online = $this->createAgent($adminOnline, ['nickname' => '小美', 'status' => 'online', 'avatar' => '/uploads/a.png']);
+        $busy = $this->createAgent($adminBusy, ['nickname' => '小刚', 'status' => 'busy']);
+        $offline = $this->createAgent($adminOffline, ['nickname' => '', 'status' => 'offline']);
+
+        // 设置接口附带可选客服（供「客服列表代码」勾选，不暴露管理员账号）
+        $settings = $this->getJson(self::API . '/settings');
+        $settings->assertOk()->assertJson(['code' => 0]);
+        $agents = collect($settings->json('data.agents'))->keyBy('id');
+        $this->assertCount(3, $agents);
+        $this->assertSame('小美', $agents[$online->id]['nickname']);
+        $this->assertSame('online', $agents[$online->id]['status']);
+        $this->assertSame('在线', $agents[$online->id]['status_label']);
+        $this->assertSame((string) $adminOffline->name, $agents[$offline->id]['nickname']);
+        $this->assertArrayNotHasKey('admin_id', $agents[$online->id]);
+
+        // 公开接口按 ids 顺序返回所选客服，仅含公开字段
+        $res = $this->withHeaders(['Origin' => 'https://external.example.org'])
+            ->getJson(self::VISITOR_API . '/agents?ids=' . $busy->id . ',' . $online->id . ',999999');
+        $res->assertOk()->assertJson(['code' => 0]);
+        $res->assertHeader('Access-Control-Allow-Origin', '*');
+        $this->assertTrue($res->json('data.enabled'));
+        $list = $res->json('data.agents');
+        $this->assertCount(2, $list);
+        $this->assertSame($busy->id, $list[0]['id']);
+        $this->assertSame('忙碌', $list[0]['status_label']);
+        $this->assertSame($online->id, $list[1]['id']);
+        $this->assertSame('在线', $list[1]['status_label']);
+        $this->assertStringEndsWith('/uploads/a.png', $list[1]['avatar']);
+        $this->assertArrayNotHasKey('admin_id', $list[1]);
+
+        // 非法 ids 不报错，返回空列表
+        $bad = $this->getJson(self::VISITOR_API . '/agents?ids=1,abc');
+        $bad->assertOk()->assertJson(['code' => 0]);
+        $this->assertSame([], $bad->json('data.agents'));
+
+        // 关闭在线客服总开关后，所有坐席统一按离线展示
+        $this->seedConfig('enabled', '0');
+        $disabled = $this->getJson(self::VISITOR_API . '/agents?ids=' . $online->id);
+        $disabled->assertOk();
+        $this->assertFalse($disabled->json('data.enabled'));
+        $this->assertSame('offline', $disabled->json('data.agents.0.status'));
+        $this->assertSame('离线', $disabled->json('data.agents.0.status_label'));
+    }
+
+    /**
+     * 客服列表脚本按 ids 输出可嵌入 JS，含状态配色与轮询渲染逻辑
+     */
+    public function test_agent_list_script_is_embeddable(): void
+    {
+        $res = $this->get('/kefu/agents.js?ids=2,1');
+        $res->assertOk();
+        $this->assertStringContainsString('application/javascript', (string) $res->headers->get('Content-Type'));
+        $js = (string) $res->getContent();
+        $this->assertStringContainsString('cmspro-kefu-agents', $js);
+        $this->assertStringContainsString('/api/home/kefu/agents?ids=', $js);
+        $this->assertStringContainsString('"2,1"', $js);
+        $this->assertStringContainsString('在线', $js);
+        $this->assertStringContainsString('忙碌', $js);
+        $this->assertStringContainsString('离线', $js);
+        $this->assertStringContainsString('setInterval(load, 20000)', $js);
+
+        // 非法 ids 清洗为空，不输出脚本注入内容
+        $bad = $this->get('/kefu/agents.js?ids=<script>');
+        $bad->assertOk();
+        $this->assertStringNotContainsString('<script>', (string) $bad->getContent());
+        $this->assertStringContainsString('var IDS = "";', (string) $bad->getContent());
     }
 
     /**
